@@ -1,17 +1,14 @@
-import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { FormGrid, FormNote, FormActions } from "./components/form-grid";
+import { FormNote } from "./components/form-grid";
 import { Button } from "./components/ui/button";
-import { Modal, Text, Select, Tick, SourceLink } from "./shared";
+import { Text, Select, Tick, SourceLink } from "./shared";
 import {
   newAdult,
-  newPlan,
   setGuardians,
   usesPlan,
   type Plan,
   type Parent,
 } from "./domain/model";
-import { shift, plus } from "./domain/dates";
 
 export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
   const change = (i: number, patch: Partial<Parent>) =>
@@ -32,7 +29,6 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
   };
   return (
     <div className="col-span-full grid min-w-0 grid-cols-1 gap-3">
-      <h3>Vilka är med i planen?</h3>
       <FormNote>
         En eller två vårdnadshavare får barnets 480 dagar. Fler föräldrar och
         närstående kan vara med och få dagar överförda.
@@ -143,85 +139,5 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
         <SourceLink name="Överföring av dagar" />
       </FormNote>
     </div>
-  );
-}
-export function NewPlan({
-  save,
-  close,
-}: {
-  save: (p: Plan) => void;
-  close: () => void;
-}) {
-  const [p, set] = useState(() =>
-    newPlan(new Date().toLocaleDateString("sv-SE")),
-  );
-  const valid =
-    p.name.trim() &&
-    p.parents.every((a) => a.name.trim()) &&
-    p.parents.some((a) => a.household) &&
-    p.start;
-  return (
-    <Modal
-      title="Ny plan"
-      desc="Börja med en tom tidslinje. Du kan fylla i ekonomi, avtal och dagar under Grunduppgifter."
-      close={close}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid)
-            save({
-              ...p,
-              name: p.name.trim(),
-              parents: p.parents.map((a) => ({ ...a, name: a.name.trim() })),
-            });
-        }}
-      >
-        <FormGrid>
-          <Text
-            required
-            label="Planens namn"
-            v={p.name}
-            set={(name) => set({ ...p, name })}
-          />
-          <Text
-            required
-            label="Beräknad födsel"
-            type="date"
-            min="2024-01-01"
-            max="2048-12-31"
-            v={p.start}
-            set={(start) => {
-              const school = start ? shift(start, 16) : "";
-              set({
-                ...p,
-                start,
-                due: start,
-                school,
-                until: school ? plus(school, -1) : "",
-              });
-            }}
-          />
-          <FormNote className="col-span-full">
-            Planen börjar på födelsedatumet och löper i 16 månader. Båda datumen
-            kan ändras senare.
-          </FormNote>
-          <Family p={p} set={set} />
-          {!p.parents.some((a) => a.household) && (
-            <FormNote className="col-span-full">
-              Välj minst en person för hushållets ekonomi.
-            </FormNote>
-          )}
-        </FormGrid>
-        <FormActions>
-          <Button type="button" variant="outline" onClick={close}>
-            Avbryt
-          </Button>
-          <Button type="submit" disabled={!valid}>
-            Skapa plan
-          </Button>
-        </FormActions>
-      </form>
-    </Modal>
   );
 }

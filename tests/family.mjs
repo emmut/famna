@@ -6,7 +6,7 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
 });
 try {
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  const page = await browser.newPage({ viewport: { width: 320, height: 812 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.setDefaultTimeout(5000);
@@ -35,17 +35,38 @@ try {
     waitUntil: "networkidle",
   });
   await fits();
-  assert.deepEqual(await names(), ["Elin", "Johan"]);
-  await click("Ny plan");
+  await shot("start");
+  assert.deepEqual(await names(), []);
+  await click("Skapa ny plan");
   await label("Planens namn").fill("Familjen");
+  await click("Nästa");
+  assert.equal(await label("Namn på vårdnadshavare 1").count(), 0);
   await label("Beräknad födsel").fill("2027-01-04");
+  await shot("nyplan");
+  await click("Nästa");
+  await page.waitForFunction(() =>
+    document.activeElement?.textContent?.includes("Vilka är med i planen?"),
+  );
+  await click("Nästa");
+  assert.equal(await label("Utgifter (kr/mån)").count(), 0);
   await label("Namn på vårdnadshavare 1").fill("Mika");
   await label("Namn på vårdnadshavare 2").fill("Kim");
-  await shot("nyplan");
   await click("Lägg till person");
   await label("Namn på person 3").fill("Noor");
   await label("Vem föder barnet?").selectOption("1");
   await shot("personer");
+  await fits();
+  await click("Tillbaka");
+  assert.equal(await label("Planens namn").inputValue(), "Familjen");
+  assert.equal(await label("Beräknad födsel").inputValue(), "2027-01-04");
+  await click("Nästa");
+  assert.equal(await label("Namn på person 3").inputValue(), "Noor");
+  await click("Nästa");
+  await label("Utgifter (kr/mån)").fill("24000");
+  await page
+    .getByRole("group", { name: "Mika" })
+    .getByLabel("Heltidslön (kr/mån)")
+    .fill("30000");
   await fits();
   await click("Skapa plan");
   await page.getByText("Noor", { exact: true }).first().waitFor();
@@ -79,15 +100,31 @@ try {
     readFileSync(await (await download).path()),
   );
   assert.equal(plan.parents[2].salary, 40000);
-  assert.equal(plan.parents[0].salary, 0);
+  assert.equal(plan.parents[0].salary, 30000);
+  assert.equal(plan.expenses, 24000);
+  assert.equal(plan.due, "2027-01-04");
+  assert.equal(plan.example, false);
   assert.equal(plan.birthing, 1);
   assert.deepEqual(result.highQuota, [183, 195, 12]);
   assert.deepEqual(result.high, [0, 5, 5]);
   assert.equal(result.invalid, false);
   assert.equal(result.together, 5);
   await click("Ny plan");
+  await label("Beräknad födsel").fill("2027-02-01");
+  await click("Nästa");
   await label("Antal vårdnadshavare").selectOption("1");
   await label("Namn på vårdnadshavare 1").fill("Alex");
+  const household = page.getByRole("checkbox", {
+    name: "Ingår i hushållets ekonomi",
+  });
+  await household.press("Space");
+  await click("Nästa");
+  await page
+    .getByRole("alert")
+    .getByText("Välj minst en person för hushållets ekonomi.")
+    .waitFor();
+  await household.press("Space");
+  await click("Nästa");
   await click("Skapa plan");
   await page.getByText("Alex", { exact: true }).first().waitFor();
   assert.deepEqual(await names(), ["Alex"]);
@@ -95,13 +132,21 @@ try {
   assert.equal(await label("Aktivitet").locator('[value="double"]').count(), 0);
   await click("Avbryt");
   await click("Min plan");
-  await click("Exempelplan");
-  assert.deepEqual(await names(), ["Elin", "Johan"]);
+  assert.equal(
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Exempelplan" })
+      .count(),
+    0,
+  );
+  await click("Familjen");
+  assert.deepEqual(await names(), ["Mika", "Kim", "Sam"]);
   await click("Grunduppgifter");
+  await label("Uppgifter för").selectOption({ label: "Familj" });
   await label("Antal vårdnadshavare").selectOption("1");
   await click("Spara uppgifter");
-  await page.getByText("Elin", { exact: true }).first().waitFor();
-  assert.deepEqual(await names(), ["Elin"]);
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.deepEqual(await names(), ["Mika", "Sam"]);
   await fits();
   assert.deepEqual(errors, []);
   console.log("Family flows passed");

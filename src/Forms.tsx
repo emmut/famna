@@ -128,6 +128,7 @@ export function Settings({
         <FormGrid key={tab}>
           {tab === 0 ? (
             <>
+              <h3 className="col-span-full">Vilka är med i planen?</h3>
               <Family p={draft} set={set} />
               {d("due", "Beräknad födsel")}
               {d("born", "Faktisk födsel", false)}

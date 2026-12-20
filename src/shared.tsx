@@ -178,7 +178,13 @@ export function Num({
   min = 0,
   max,
   step = "any",
-}: Props<number> & { min?: number; max?: number; step?: number | string }) {
+  required = true,
+}: Props<number> & {
+  min?: number;
+  max?: number;
+  step?: number | string;
+  required?: boolean;
+}) {
   const id = useId();
   return (
     <Field>
@@ -190,7 +196,7 @@ export function Num({
         id={id}
         type="number"
         step={step}
-        required
+        required={required}
         min={min}
         max={max}
         defaultValue={String(v)}

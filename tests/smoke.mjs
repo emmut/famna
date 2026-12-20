@@ -29,6 +29,7 @@ try {
       await page.screenshot({ path: process.env.SHOTS + "/" + n + ".png" });
   };
   await goto();
+  await click("Visa exempeldata");
   await click("Grunduppgifter");
   await shot("settings");
   await click("Elin", "tab");

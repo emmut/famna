@@ -74,6 +74,7 @@ try {
   await menu.click();
   await shot("theme-menu");
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Visa exempeldata" }).click();
   await page.getByRole("button", { name: "Grunduppgifter" }).click();
   await shot("theme-settings");
   await page.keyboard.press("Escape");

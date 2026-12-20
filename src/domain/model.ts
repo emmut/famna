@@ -232,8 +232,8 @@ export function setGuardians(p: Plan, n: 1 | 2): Plan {
   };
 }
 
-export function newPlan(start: string): Plan {
-  const school = shift(start, 16);
+export function newPlan(start = ""): Plan {
+  const school = start ? shift(start, 16) : "";
   return {
     ...initial,
     name: "Min plan",
@@ -243,7 +243,7 @@ export function newPlan(start: string): Plan {
     due: start,
     start,
     school,
-    until: plus(school, -1),
+    until: school ? plus(school, -1) : "",
     expenses: 0,
     savings: 0,
     min: 0,
