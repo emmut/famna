@@ -343,16 +343,13 @@ export function App() {
           </section>
         )}
         <footer>
-          <span>
-            <ShieldCheck />
-            {stored ? "Sparad lokalt" : "Ej sparad"} · Alla belopp är
-            uppskattningar · Byggd{" "}
-            {new Date(__BUILD_TIME__).toLocaleString("sv-SE", {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "Europe/Stockholm",
-            })}
-          </span>
+          <div className="footnote">
+            <span>
+              <ShieldCheck />
+              {stored ? "Sparad lokalt" : "Ej sparad"}
+            </span>
+            <span>Alla belopp är uppskattningar</span>
+          </div>
           <SourceLink name="Räkna på föräldrapenning">
             Jämför hos Försäkringskassan
           </SourceLink>
