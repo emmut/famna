@@ -21,6 +21,7 @@ import {
   type Block,
 } from "./domain/model";
 import { diff } from "./domain/dates";
+import { GlossaryText } from "./GlossaryText";
 type Props = { p: Plan; save: (p: Plan) => void; close: () => void };
 export function Settings({
   p,
@@ -146,7 +147,9 @@ export function Settings({
                 v={draft.confirm}
                 set={(v) => edit({ confirm: v })}
               />
-              <h3 className="col-span-full">Hushållets ekonomi</h3>
+              <h3 className="col-span-full">
+                <GlossaryText>Hushållets ekonomi</GlossaryText>
+              </h3>
               {n("expenses", "Utgifter (kr/mån)")}
               {n("min", "Lägsta netto (kr/mån)")}
               {n("savings", "Sparande (kr)")}
@@ -212,7 +215,9 @@ export function Settings({
               {n("priorBirth", "Använda 10-dagar", 0, 10, 0.125)}
               {draft.parents.length > 1 && (
                 <>
-                  <h3 className="col-span-full">Överför dagar</h3>
+                  <h3 className="col-span-full">
+                    <GlossaryText>Överför dagar</GlossaryText>
+                  </h3>
                   <FormNote className="col-span-full">
                     Varje vårdnadshavare har 90 reserverade sjukpenningdagar.
                     Till andra närstående kan varje vårdnadshavare överlåta
@@ -374,7 +379,9 @@ export function Settings({
                   {x("yearDays", "Årsarbetstid (dagar)", 1, 366)}
                 </FormGrid>
               </FormSection>
-              <h3 className="col-span-full">Avtal och semester</h3>
+              <h3 className="col-span-full">
+                <GlossaryText>Avtal och semester</GlossaryText>
+              </h3>
               <Text
                 label="Kollektivavtal"
                 v={a.agreement}
@@ -382,6 +389,7 @@ export function Settings({
               />
               <Select
                 label="Löneavdrag"
+                glossaryOptions
                 options={{
                   calendar: "Kalenderdagar",
                   hours: "Schemalagda timmar",
@@ -427,7 +435,9 @@ export function Settings({
         </FormGrid>
         {error && (
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>
+              <GlossaryText>{error}</GlossaryText>
+            </AlertDescription>
           </Alert>
         )}
         <FormActions>
@@ -559,6 +569,7 @@ export function Editor({
           />
           <Select
             label="Aktivitet"
+            glossaryOptions
             v={v.kind}
             options={options}
             set={(kind) =>
@@ -633,6 +644,7 @@ export function Editor({
             <>
               <Select
                 label="Ersättning för ledig tid"
+                glossaryOptions
                 options={{
                   high: "Sjukpenningnivå",
                   low: "Lägstanivå",
@@ -644,6 +656,7 @@ export function Editor({
               {v.level !== "none" && (
                 <Select
                   label="Uttagsdagar"
+                  glossaryOptions
                   v={v.days}
                   options={{
                     schedule: "Schemalagda arbetsdagar",
@@ -671,7 +684,8 @@ export function Editor({
         )}
         {r ? (
           <div className="my-4.5 rounded-lg bg-secondary p-3.5 text-secondary-foreground">
-            Uppskattat netto {kr(r.avg)}/mån · {r.left} dagar kvar
+            <GlossaryText>Uppskattat netto</GlossaryText> {kr(r.avg)}/mån ·{" "}
+            {r.left} dagar kvar
           </div>
         ) : (
           <p>Kontrollera att datumen ligger inom planen.</p>
@@ -679,7 +693,9 @@ export function Editor({
         {warning && (
           <Alert variant="destructive">
             <AlertDescription>
-              {warning.title}. {warning.action}
+              <GlossaryText>
+                {warning.title}. {warning.action}
+              </GlossaryText>
             </AlertDescription>
           </Alert>
         )}

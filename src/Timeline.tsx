@@ -16,6 +16,7 @@ import { Button } from "./components/ui/button";
 import { Avatar, AvatarFallback } from "./components/ui/avatar";
 import { Segments } from "./shared";
 import { Panel } from "./components/panel";
+import { GlossaryText } from "./GlossaryText";
 import { cn } from "cn";
 import {
   month,
@@ -295,7 +296,7 @@ export function Timeline({
                   {a.name}
                 </strong>
               </button>
-              <div className="relative min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1" data-timeline-lane>
                 <div className="flex h-full">
                   {cols.map((c, j) => (
                     <button
@@ -338,28 +339,10 @@ export function Timeline({
                       " – " +
                       format(b.to);
                     return (
-                      <button
+                      <div
                         key={b.from}
                         className="absolute top-4 h-13 px-0.5 transition duration-150 hover:-translate-y-0.5 hover:brightness-98 hover:saturate-125 max-md:top-3.5 max-md:h-11"
                         style={{ left: pos(b.from) + "%", width: width + "%" }}
-                        title={title}
-                        aria-label={title}
-                        onClick={(e) => {
-                          const rect =
-                            e.currentTarget.parentElement!.getBoundingClientRect();
-                          const j = e.detail
-                            ? Math.min(
-                                count - 1,
-                                Math.max(
-                                  0,
-                                  Math.floor(
-                                    ((e.clientX - rect.x) * count) / rect.width,
-                                  ),
-                                ),
-                              )
-                            : Math.floor((pos(b.from) * count) / 100);
-                          selectPeriod(b, original, j);
-                        }}
                       >
                         <span
                           className={cn(
@@ -367,19 +350,48 @@ export function Timeline({
                             colors[b.kind].fill,
                           )}
                         >
-                          {b.locked ? (
-                            <LockKeyhole className="size-4.5 min-w-4" />
-                          ) : (
-                            <Icon className="size-4.5 min-w-4" />
+                          <button
+                            type="button"
+                            className="flex-none before:absolute before:inset-x-0.5 before:inset-y-0 before:rounded-md focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:outline-offset-2 focus-visible:before:outline-ring"
+                            title={title}
+                            aria-label={title}
+                            onClick={(e) => {
+                              const rect = e.currentTarget
+                                .closest("[data-timeline-lane]")!
+                                .getBoundingClientRect();
+                              const j = e.detail
+                                ? Math.min(
+                                    count - 1,
+                                    Math.max(
+                                      0,
+                                      Math.floor(
+                                        ((e.clientX - rect.x) * count) /
+                                          rect.width,
+                                      ),
+                                    ),
+                                  )
+                                : Math.floor((pos(b.from) * count) / 100);
+                              selectPeriod(b, original, j);
+                            }}
+                          >
+                            {b.locked ? (
+                              <LockKeyhole className="size-4.5 min-w-4" />
+                            ) : (
+                              <Icon className="size-4.5 min-w-4" />
+                            )}
+                          </button>
+                          {width > (small ? 45 : 13) && (
+                            <span className="pointer-events-none relative">
+                              <GlossaryText>{label}</GlossaryText>
+                            </span>
                           )}
-                          {width > (small ? 45 : 13) && label}
                           {width > (small ? 95 : 23) && b.part === 1 && (
                             <small className="border-l border-current pl-2.25 text-xs leading-none font-medium opacity-90 max-md:hidden">
                               100 %
                             </small>
                           )}
                         </span>
-                      </button>
+                      </div>
                     );
                   })}
               </div>
@@ -393,11 +405,15 @@ export function Timeline({
             <i
               className={cn("inline-block size-3 rounded-sm", colors[k].swatch)}
             />
-            {k === "leave"
-              ? "Föräldraledighet"
-              : k === "birth"
-                ? "10-dagar vid födsel"
-                : kinds[k]}
+            <span>
+              <GlossaryText>
+                {k === "leave"
+                  ? "Föräldraledighet"
+                  : k === "birth"
+                    ? "10-dagar vid födsel"
+                    : kinds[k]}
+              </GlossaryText>
+            </span>
           </span>
         ))}
       </div>

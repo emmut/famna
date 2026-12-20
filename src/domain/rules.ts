@@ -23,9 +23,15 @@ export const sources = {
     family + "foraldrapenning/foraldralediga-tillsammans-dubbeldagar",
   "10-dagar": family + "10-dagar-efter-fodsel-eller-adoption",
   Barnbidrag: family + "barnbidrag-och-flerbarnstillagg",
+  "Unionen, föräldralön": "https://www.unionen.se/rad-och-stod/foraldralon",
   Föräldraledighetslagen: law + "foraldraledighetslag-1995584_sfs-1995-584/",
   Semesterlagen: law + "semesterlag-1977480_sfs-1977-480/",
   Socialförsäkringsbalken: law + "socialforsakringsbalk-2010110_sfs-2010-110/",
+  Medbestämmandelagen:
+    law + "lag-1976580-om-medbestammande-i-arbetslivet_sfs-1976-580/",
+  "Lagen om allmänna helgdagar":
+    law + "lag-1989253-om-allmanna-helgdagar_sfs-1989-253/",
+  "Konsumentverkets Budgetkalkyl": "https://budgetkalkylen.konsumentverket.se/",
   "SCB, skattesatser": "https://www.scb.se/oe0101",
   "SCB, prisbasbelopp": "https://www.scb.se/pr0101",
   Skatteverket: "https://www.skatteverket.se/",

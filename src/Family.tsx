@@ -91,6 +91,7 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
             {extra && (
               <Select
                 label="Roll för dagöverföring"
+                glossaryOptions
                 options={{
                   parent: "Förälder, sambo eller sammanboende make/maka",
                   other: "Annan närstående",

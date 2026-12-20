@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { FieldGroup } from "@/components/ui/field";
+import { GlossaryText } from "@/GlossaryText";
 
 /** Two-column form layout that collapses to one column on small screens. */
 export function FormGrid({
@@ -31,7 +32,7 @@ export function FormSection({
       {...props}
     >
       <summary className="font-semibold group-open/section:mb-3">
-        {title}
+        <GlossaryText>{title}</GlossaryText>
       </summary>
       {children}
     </details>
@@ -39,8 +40,16 @@ export function FormSection({
 }
 
 /** Explanatory paragraph inside a form. */
-export function FormNote({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("text-caption", className)} {...props} />;
+export function FormNote({
+  className,
+  children,
+  ...props
+}: ComponentProps<"p">) {
+  return (
+    <p className={cn("text-caption", className)} {...props}>
+      <GlossaryText>{children}</GlossaryText>
+    </p>
+  );
 }
 
 /** Right-aligned row of form buttons. */

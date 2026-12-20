@@ -44,6 +44,8 @@ import { NewPlan, Welcome } from "./Onboarding";
 import { Settings, Editor } from "./Forms";
 import { Metrics, Chart, Split, Review, Finance, Balances } from "./Overview";
 import { Compare } from "./Compare";
+import { Glossary } from "./Glossary";
+import { GlossaryText } from "./GlossaryText";
 const nav = ["Planering", "Ekonomi", "Jämför planer", "Checklista"],
   icons = [CalendarRange, ChartNoAxesCombined, Columns2, ListChecks];
 const key = "famna.plans.v1";
@@ -253,6 +255,7 @@ export function App() {
                 </button>
               );
             })}
+            <Glossary />
           </nav>
           <div className="flex items-center gap-1.25 max-sm:gap-0">
             <Button
@@ -338,7 +341,9 @@ export function App() {
             <TriangleAlert />
             <AlertDescription>
               Planen innehåller ogiltiga uttag. Beloppen kan vara fel.{" "}
-              {r.warnings.find((w) => w.severity === "Ogiltig")?.title}
+              <GlossaryText>
+                {r.warnings.find((w) => w.severity === "Ogiltig")?.title}
+              </GlossaryText>
               <Button variant="outline" size="sm" onClick={() => M("issues")}>
                 Granska planen
               </Button>
@@ -407,7 +412,8 @@ export function App() {
                       }
                     />
                     <p className="mt-1 ml-6 text-caption">
-                      {detail} <SourceLink name={source} />
+                      <GlossaryText>{detail}</GlossaryText>{" "}
+                      <SourceLink name={source} />
                     </p>
                   </div>
                   <b className="font-semibold whitespace-nowrap">{format(d)}</b>
@@ -454,7 +460,7 @@ export function App() {
         >
           <Balances p={p} r={r} />
           <Button onClick={() => settings(p.parents.length + 1)}>
-            Ändra uppgifter och överför dagar
+            Ändra dagfördelningen
             <ArrowRight />
           </Button>
         </Modal>
@@ -502,8 +508,10 @@ export function App() {
         >
           <ol className="list-decimal pl-4.5 leading-relaxed">
             <li>
-              Fyll i Grunduppgifter. Kontrollera lönen, SGI och avtalet för var
-              och en.
+              <GlossaryText>
+                Fyll i Grunduppgifter. Kontrollera lönen, SGI och avtalet för
+                var och en.
+              </GlossaryText>
             </li>
             <li>
               Klicka på ett namn för att ändra personens uppgifter. Klicka på
@@ -517,9 +525,11 @@ export function App() {
             </li>
           </ol>
           <p>
-            Föräldrapenning är ersättning från Försäkringskassan. Föräldralön
-            kan tillkomma genom arbetsgivaren. Sjukpenningnivån beror på SGI.
-            Lägstanivån ger 180 kr per hel dag.
+            <GlossaryText>
+              Föräldrapenning är ersättning från Försäkringskassan. Föräldralön
+              kan tillkomma genom arbetsgivaren. Sjukpenningnivån beror på SGI.
+              Lägstanivån ger 180 kr per hel dag.
+            </GlossaryText>
           </p>
           <p>
             Inga personliga belopp är verifierade. Reglerna avser svenska
@@ -535,9 +545,11 @@ export function App() {
             </summary>
             {versions.map((v) => (
               <p key={v.from} className="my-2 text-caption">
-                {v.from} · Prisbasbelopp {kr(v.base)}, {v.doubles} dubbeldagar,
-                ansökan för 10-dagar inom {v.apply} dagar.{" "}
-                {v.bridge ? "Anslutningskrav på båda nivåerna." : ""}
+                <GlossaryText>
+                  {v.from} · Prisbasbelopp {kr(v.base)}, {v.doubles}{" "}
+                  dubbeldagar, ansökan för 10-dagar inom {v.apply} dagar.{" "}
+                  {v.bridge ? "Anslutningskrav på båda nivåerna." : ""}
+                </GlossaryText>
               </p>
             ))}
             {Object.keys(sources).map((name) => (
