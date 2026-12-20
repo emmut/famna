@@ -20,7 +20,46 @@ pnpm run test:browser
 pnpm build
 ```
 
-Webbläsartesterna förutsätter en körande utvecklingsserver och Chromium på /usr/bin/chromium. Ange annars sökvägen med CHROMIUM. För statisk drift serveras dist/client med /_shell.html som reservsida för navigering, även på /. Appen använder inga serverfunktioner. Försäkringskassan öppnas i en ny flik utan att skicka med era uppgifter.
+Webbläsartesterna förutsätter en körande utvecklingsserver och Chromium på /usr/bin/chromium. Ange annars sökvägen med CHROMIUM. Appen använder inga serverfunktioner. Försäkringskassan öppnas i en ny flik utan att skicka med era uppgifter.
+
+## Cloudflare Workers
+
+Famna använder [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) utan ett eget serverskript. Bygget kopierar TanStack Starts `_shell.html` till `index.html`. Wrangler publicerar bara `dist/client`. Vid navigering till en okänd sökväg skickar Cloudflare `index.html` så att TanStack Router kan hantera adressen.
+
+### Koppla GitHub till Workers Builds
+
+1. Öppna **Workers & Pages** i [Cloudflare](https://dash.cloudflare.com/). Välj att skapa en Worker från ett GitHub-repo och ge Cloudflare tillgång till `emmut/famna`.
+2. Använd inställningarna nedan. Namnet ska matcha `wrangler.jsonc`. Låt Cloudflare installera beroendena från låsfilen.
+3. Starta den första publiceringen. Kontrollera att appen laddas på adressen under `workers.dev` och att en omladdning behåller ett sparat scenario. Låt automatiska produktionsbyggen vara aktiva för `main`.
+
+| Inställning | Värde |
+| --- | --- |
+| Worker-namn | `famna` |
+| Produktionsgren | `main` |
+| Rotkatalog | Repots rot |
+| Build command | `pnpm run build` |
+| Deploy command | `pnpm exec wrangler deploy` |
+| Byggvariabel `NODE_VERSION` | `24.22.3` |
+| Byggvariabel `PNPM_VERSION` | `11.25.0` |
+
+[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) sköter publiceringen efter varje push till produktionsgrenen. GitHub Actions och egna API-nycklar i repot behövs inte. Välj eventuell egen domän under **Settings → Domains & Routes**. Varje domän har separat localStorage. Planer på förhandsvisningsadressen följer därför inte med till en ny domän.
+
+### Testa lokalt
+
+Kör `pnpm preview` för att bygga appen och starta Wrangler lokalt på http://localhost:8787. Avsluta med Ctrl+C. Kör `pnpm run deploy --dry-run` för att kontrollera publiceringspaketet utan att ladda upp det.
+
+Kör `pnpm run cf:types` när du ändrar `wrangler.jsonc` eller uppgraderar Wrangler. Kommandot genererar `worker-configuration.d.ts` lokalt. Typerna hålls utanför webbklientens TypeScript-konfiguration tills en Worker med egen serverkod behövs.
+
+### Publicera manuellt
+
+För manuell publicering från din dator, logga in på rätt Cloudflare-konto och kör följande i repots rot.
+
+```sh
+pnpm exec wrangler login
+pnpm run deploy
+```
+
+Använd `pnpm run deploy` eftersom `pnpm deploy` är ett separat inbyggt kommando i pnpm. Det manuella skriptet bygger appen först. Workers Builds kör byggsteget separat och anropar därför Wrangler direkt.
 
 ## Modell och kontroll
 

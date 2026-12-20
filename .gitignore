@@ -4,3 +4,6 @@ dist/
 .tanstack/
 .env*
 .vite/
+.wrangler/
+.dev.vars*
+worker-configuration.d.ts
