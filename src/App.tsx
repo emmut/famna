@@ -346,7 +346,12 @@ export function App() {
           <span>
             <ShieldCheck />
             {stored ? "Sparad lokalt" : "Ej sparad"} · Alla belopp är
-            uppskattningar
+            uppskattningar · Byggd{" "}
+            {new Date(__BUILD_TIME__).toLocaleString("sv-SE", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "Europe/Stockholm",
+            })}
           </span>
           <SourceLink name="Räkna på föräldrapenning">
             Jämför hos Försäkringskassan
