@@ -1,6 +1,12 @@
 import { useId, type ReactNode } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  DatePicker,
+  DatePickerContent,
+  DatePickerInput,
+  DatePickerTrigger,
+} from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   NativeSelect,
@@ -100,6 +106,23 @@ export function Text({
   max?: string;
 } & Props<string>) {
   const id = useId();
+  if (type === "date")
+    return (
+      <Field>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <DatePicker
+          required={required}
+          min={min}
+          max={max}
+          value={v || null}
+          onValueChange={(d) => set(typeof d === "string" ? d : "")}
+        >
+          <DatePickerInput id={id} placeholder="ÅÅÅÅ-MM-DD" />
+          <DatePickerTrigger aria-label="Visa kalender" />
+          <DatePickerContent aria-label={label} />
+        </DatePicker>
+      </Field>
+    );
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
