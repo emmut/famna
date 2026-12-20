@@ -271,7 +271,7 @@ export function checklist(p: Plan) {
       items.push([
         plus(ten[0], rule(ten[0]).apply),
         a.name + " · Ansök om 10-dagar",
-        "Räknat från första frånvarodagen. Bekräfta först föräldraskapet.",
+        "Räknat från första dagen hemma med barnet. Ansök inom tidsfristen även om föräldraskapet inte är bekräftat. Utbetalningen väntar på bekräftelsen. Kontakta Försäkringskassan för en blankett om du inte kan ansöka digitalt i tid.",
         "10-dagar",
       ]);
   });
