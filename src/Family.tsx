@@ -3,18 +3,17 @@ import { Plus, Trash2 } from "lucide-react";
 import { FieldGroup } from "./components/ui/field";
 import { Button } from "./components/ui/button";
 import { Modal, Text, Select, Tick, SourceLink } from "./shared";
-import { newAdult, newPlan, type Plan, type Parent } from "./domain/model";
+import {
+  newAdult,
+  newPlan,
+  setGuardians,
+  usesPlan,
+  type Plan,
+  type Parent,
+} from "./domain/model";
 import { shift, plus } from "./domain/dates";
 
-export function Family({
-  p,
-  set,
-  creating = false,
-}: {
-  p: Plan;
-  set: (p: Plan) => void;
-  creating?: boolean;
-}) {
+export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
   const change = (i: number, patch: Partial<Parent>) =>
     set({
       ...p,
@@ -29,20 +28,8 @@ export function Family({
       blocks: p.blocks.map((b) => (b.who > i ? { ...b, who: b.who - 1 } : b)),
     });
   const guardians = (n: number) => {
-    const parents = [...p.parents];
-    let birthing = p.birthing;
-    if (n === 1 && !parents[1].name.trim() && creating) {
-      parents.splice(1, 1);
-      if (birthing === 1) birthing = -1;
-      else if (birthing > 1) birthing--;
-    } else if (n === 2 && parents.length === 1) parents.push(newAdult());
-    else if (n === 2) parents[1] = { ...parents[1], other: false };
-    set({ ...p, guardians: n, parents, birthing });
+    set(setGuardians(p, n === 1 ? 1 : 2));
   };
-  const shared =
-    p.transfer ||
-    p.lowTransfer ||
-    p.parents.some((a) => a.grants.some((g) => g.high || g.low));
   return (
     <div className="wide family">
       <h3>Vilka är med i planen?</h3>
@@ -50,19 +37,26 @@ export function Family({
         En eller två vårdnadshavare får barnets 480 dagar. Fler föräldrar och
         närstående kan vara med och få dagar överförda.
       </p>
-      {shared ? (
-        <p>
-          Återställ överföringarna under Dagar innan du ändrar antalet
-          vårdnadshavare.
-        </p>
-      ) : (
-        <Select
-          label="Antal vårdnadshavare"
-          options={{ 1: "En vårdnadshavare", 2: "Två vårdnadshavare" }}
-          v={String(p.guardians)}
-          set={(v) => guardians(+v)}
-        />
-      )}
+      <Select
+        label="Antal vårdnadshavare"
+        options={{
+          1: "En vårdnadshavare (ensamstående)",
+          2: "Två vårdnadshavare",
+        }}
+        v={String(p.guardians)}
+        set={(v) => guardians(+v)}
+      />
+      {p.guardians === 2 &&
+        !!p.parents[1] &&
+        (!!p.parents[1].name.trim() ||
+          usesPlan(p, 1) ||
+          !!p.transfer ||
+          !!p.lowTransfer) && (
+          <p>
+            Väljer du en vårdnadshavare tas person 2, personens perioder och
+            överföringar mellan vårdnadshavarna bort från planen.
+          </p>
+        )}
       {p.parents.map((a, i) => {
         const extra = i >= p.guardians;
         const inUse =
@@ -209,7 +203,7 @@ export function NewPlan({
             Planen börjar på födelsedatumet och löper i 16 månader. Båda datumen
             kan ändras senare.
           </p>
-          <Family creating p={p} set={set} />
+          <Family p={p} set={set} />
           {!p.parents.some((a) => a.household) && (
             <p className="wide">Välj minst en person för hushållets ekonomi.</p>
           )}

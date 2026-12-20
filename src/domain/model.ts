@@ -173,6 +173,65 @@ export function newAdult(name = "", other = false): Parent {
   };
 }
 
+export function usesPlan(p: Plan, i: number) {
+  const a = p.parents[i];
+  return (
+    !!a &&
+    (p.blocks.some((b) => b.who === i) ||
+      a.usedHigh > 0 ||
+      a.usedLow > 0 ||
+      a.grants.some((g) => g.high || g.low))
+  );
+}
+
+export function setGuardians(p: Plan, n: 1 | 2): Plan {
+  if (n === 2) {
+    if (p.guardians === 2 && p.parents[1]) {
+      const parents = [...p.parents];
+      parents[1] = { ...parents[1], other: false };
+      return { ...p, guardians: 2, parents };
+    }
+    const [first, ...extra] = p.parents;
+    const parents = [first ?? newAdult(), newAdult(), ...extra].map((a, i) =>
+      i === 1
+        ? { ...a, other: false }
+        : i > 1
+          ? {
+              ...a,
+              grants: a.grants.map((g, j) =>
+                j === 1 ? { high: 0, low: 0 } : g,
+              ) as Parent["grants"],
+            }
+          : a,
+    );
+    return {
+      ...p,
+      guardians: 2,
+      parents,
+      blocks: p.blocks.map((b) => (b.who >= 1 ? { ...b, who: b.who + 1 } : b)),
+    };
+  }
+  if (p.guardians === 1 || !p.parents[1]) return { ...p, guardians: 1 };
+  const [first, _removed, ...rest] = p.parents;
+  return {
+    ...p,
+    guardians: 1,
+    parents: [first, ...rest].map((a) => ({
+      ...a,
+      grants: a.grants.map((g, j) =>
+        j === 0 ? g : { high: 0, low: 0 },
+      ) as Parent["grants"],
+    })),
+    birthing:
+      p.birthing === 1 ? -1 : p.birthing > 1 ? p.birthing - 1 : p.birthing,
+    blocks: p.blocks
+      .filter((b) => b.who !== 1)
+      .map((b) => (b.who > 1 ? { ...b, who: b.who - 1 } : b)),
+    transfer: 0,
+    lowTransfer: 0,
+  };
+}
+
 export function newPlan(start: string): Plan {
   const school = shift(start, 16);
   return {
