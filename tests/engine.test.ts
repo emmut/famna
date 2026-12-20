@@ -14,6 +14,7 @@ import {
   initial,
   newAdult,
   newPlan,
+  setGuardians,
   upgrade,
   insert,
   timeline,
@@ -285,6 +286,46 @@ test("ny plan och ensam vårdnad utan dubblerade dagar eller bidrag", () => {
   assert(!calculate(p).invalid);
   p.parents[1].grants[0].low = 1;
   assert(calculate(p).invalid);
+});
+test("ensamstående familj kan väljas med två vuxna och behåller enbart den första vårdnadshavaren", () => {
+  const p = structuredClone(initial);
+  p.parents.push(newAdult("Noor", true));
+  p.parents[2].grants[0].high = 10;
+  p.parents[2].grants[1].low = 5;
+  p.blocks.push(block(2, p.start, p.start, "leave"));
+  p.transfer = 20;
+  p.lowTransfer = 10;
+  p.birthing = 2;
+  const single = setGuardians(p, 1);
+  assert.equal(single.guardians, 1);
+  assert.deepEqual(
+    single.parents.map((a) => a.name),
+    ["Elin", "Noor"],
+  );
+  assert.equal(single.parents[0].grants.length, 2);
+  assert.equal(single.birthing, 1);
+  assert.equal(single.transfer, 0);
+  assert.equal(single.lowTransfer, 0);
+  assert.equal(
+    single.blocks.some((b) => b.who === 1 && b.kind === "birth"),
+    false,
+  );
+  assert.equal(
+    single.blocks.some((b) => b.who === 1 && b.kind === "leave"),
+    true,
+  );
+  assert.equal(single.parents[1].grants[0].high, 10);
+  assert.deepEqual(single.parents[1].grants[1], { high: 0, low: 0 });
+  const two = setGuardians(single, 2);
+  assert.equal(two.guardians, 2);
+  assert.equal(two.parents.length, 3);
+  assert.equal(two.parents[1].name, "");
+  assert.equal(two.parents[2].name, "Noor");
+  assert.equal(
+    two.blocks.some((b) => b.who === 2 && b.kind === "leave"),
+    true,
+  );
+  assert.equal(setGuardians(single, 1).parents.length, 2);
 });
 test("överlåtelser summeras per givare och skapar inga extra dagar", () => {
   const p = setup("2026-06-01");

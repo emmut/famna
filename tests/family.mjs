@@ -93,6 +93,12 @@ try {
   await click("Min plan");
   await click("Exempelplan");
   assert.deepEqual(await names(), ["Elin", "Johan"]);
+  await click("Ändra uppgifter och överför dagar");
+  await label("Antal vårdnadshavare").selectOption("1");
+  await click("Spara uppgifter");
+  await page.getByText("Elin", { exact: true }).first().waitFor();
+  assert.deepEqual(await names(), ["Elin"]);
+  await fits();
   assert.deepEqual(errors, []);
   console.log("Family flows passed");
 } finally {
