@@ -125,11 +125,16 @@ test("versionsdatum för 10-dagar och prisbasbelopp", () => {
   assert.equal(rule("2026-01-01").base, 59200);
   assert.equal(rule("2024-06-30").doubles, 30);
   assert.equal(rule("2024-07-01").doubles, 60);
-  assert(
-    checklist(initial).some(
-      ([d, t]) => t.includes("10-dagar") && d === "2027-02-03",
-    ),
+  const ten = checklist(initial).find(([, t]) => t.includes("10-dagar"));
+  assert(ten);
+  assert.equal(ten[0], "2027-02-03");
+  assert.match(
+    ten[2],
+    /Ansök inom tidsfristen även om föräldraskapet inte är bekräftat/,
   );
+  assert.match(ten[2], /Utbetalningen väntar på bekräftelsen/);
+  assert.match(ten[2], /blankett/);
+  assert.equal(ten[3], "10-dagar");
 });
 test("dubbeldagar upphör på dagen vid 15 månader", () => {
   for (const d of ["2026-03-31", "2026-04-01"]) {
