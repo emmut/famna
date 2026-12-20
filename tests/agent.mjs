@@ -28,8 +28,26 @@ try {
         }),
       label,
     );
-  const entries = await snapshot();
+  const welcome = await snapshot();
+  assert(welcome.some((item) => item.label === "Skapa ny plan"));
+  assert(welcome.some((item) => item.label === "Visa exempeldata"));
+  assert(welcome.every((item) => item.label));
+  assert((await click("Skapa ny plan")).ok);
+  const setup = await snapshot();
+  assert(setup.some((item) => item.label === "Planens namn"));
+  assert(setup.some((item) => item.label === "Beräknad födsel"));
+  assert(setup.every((item) => item.label));
+  const named = await page.evaluate(async () =>
+    (await window.bridge).agent.act({
+      steps: [{ ref: "Planens namn", action: "setValue", args: ["Min familj"] }],
+    }),
+  );
+  assert(named.ok, named.error?.message);
+  assert.equal(await page.getByLabel("Planens namn").inputValue(), "Min familj");
+  assert((await click("Avbryt")).ok);
+  assert((await click("Visa exempeldata")).ok);
 
+  const entries = await snapshot();
   assert(entries.some((item) => item.label === "Grunduppgifter"));
   assert(entries.every((item) => item.label));
   assert((await click("Grunduppgifter")).ok);

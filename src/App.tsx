@@ -40,14 +40,14 @@ import { format } from "./domain/dates";
 import { sources, versions, type Source } from "./domain/rules";
 import { ThemeMenu } from "./ThemeMenu";
 import { Timeline } from "./Timeline";
-import { NewPlan } from "./Family";
+import { NewPlan, Welcome } from "./Onboarding";
 import { Settings, Editor } from "./Forms";
 import { Metrics, Chart, Split, Review, Finance, Balances } from "./Overview";
 import { Compare } from "./Compare";
 const nav = ["Planering", "Ekonomi", "Jämför planer", "Checklista"],
   icons = [CalendarRange, ChartNoAxesCombined, Columns2, ListChecks];
 const key = "famna.plans.v1";
-function restore() {
+function restore(): { plans: Plan[]; current: number } {
   try {
     const state = JSON.parse(localStorage.getItem(key) || "null");
     if (state?.plans?.[state.current])
@@ -56,13 +56,41 @@ function restore() {
         current: Number(state.current),
       };
   } catch {}
-  return { plans: [initial], current: 0 };
+  return { plans: [], current: 0 };
 }
+const wordmarkClass =
+  "flex items-center gap-2 font-display text-3xl font-extrabold tracking-tighter max-lg:text-2xl max-sm:gap-1";
+
+function Wordmark() {
+  return (
+    <>
+      <svg
+        width="38"
+        height="38"
+        viewBox="0 0 42 42"
+        fill="none"
+        aria-hidden="true"
+        className="text-primary max-sm:w-7.5"
+      >
+        <path
+          d="M21 36C18 33 4 25 4 15C4 6 16 3 21 13C26 3 38 6 38 15C38 25 24 33 21 36Z"
+          stroke="currentColor"
+          strokeWidth="4.3"
+          strokeLinejoin="round"
+        />
+        <circle cx="21" cy="21" r="4" fill="currentColor" />
+        <path d="M14 30Q21 23 28 30L21 36Z" fill="currentColor" />
+      </svg>
+      Famna
+    </>
+  );
+}
+
 export function App() {
   const [state, set] = useState(restore),
     { plans, current } = state,
-    p = plans[current],
-    r = useMemo(() => calculate(p), [p]);
+    p = plans.at(current),
+    r = useMemo(() => p && calculate(p), [p]);
   const [page, P] = useState(0),
     [settingsTab, setTab] = useState(0),
     [modal, M] = useState(""),
@@ -74,6 +102,7 @@ export function App() {
     M("settings");
   };
   useEffect(() => {
+    if (!state.plans.length) return;
     try {
       localStorage.setItem(key, JSON.stringify(state));
       S(true);
@@ -97,13 +126,33 @@ export function App() {
     go(0);
   };
   const add = (plan: Plan) => {
-    let name = plan.name,
-      n = 2;
-    while (plans.some((p) => p.name === name)) name = plan.name + " " + n++;
-    set({ plans: [...plans, { ...plan, name }], current: plans.length });
+    set(({ plans }) => {
+      let name = plan.name,
+        n = 2;
+      while (plans.some((p) => p.name === name)) name = plan.name + " " + n++;
+      return { plans: [...plans, { ...plan, name }], current: plans.length };
+    });
     go(0);
   };
-  function download(csv: boolean) {
+
+  if (!p || !r) {
+    return (
+      <>
+        <header className="border-b bg-card">
+          <div className="mx-auto flex h-19.5 w-11/12 max-w-304 items-center justify-between max-lg:h-14">
+            <div className={wordmarkClass}>
+              <Wordmark />
+            </div>
+            <ThemeMenu />
+          </div>
+        </header>
+        <Welcome create={() => M("new")} showExample={() => add(initial)} />
+        {modal === "new" && <NewPlan save={add} close={close} />}
+      </>
+    );
+  }
+
+  const download = (csv: boolean) => {
     const quote = (s: string | number) =>
       '"' +
       String(s)
@@ -172,34 +221,17 @@ export function App() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     close();
-  }
+  };
   return (
     <>
       <header className="border-b bg-card print:hidden">
         <div className="mx-auto flex h-19.5 w-11/12 max-w-304 items-center justify-between gap-5 max-xl:gap-1.5 max-lg:h-auto max-lg:flex-wrap max-lg:py-2.25">
           <button
-            className="flex items-center gap-2 font-display text-3xl font-extrabold tracking-tighter max-lg:text-2xl max-sm:gap-1"
+            className={wordmarkClass}
             onClick={() => go(0)}
             aria-label="Famna, startsida"
           >
-            <svg
-              width="38"
-              height="38"
-              viewBox="0 0 42 42"
-              fill="none"
-              aria-hidden="true"
-              className="text-primary max-sm:w-7.5"
-            >
-              <path
-                d="M21 36C18 33 4 25 4 15C4 6 16 3 21 13C26 3 38 6 38 15C38 25 24 33 21 36Z"
-                stroke="currentColor"
-                strokeWidth="4.3"
-                strokeLinejoin="round"
-              />
-              <circle cx="21" cy="21" r="4" fill="currentColor" />
-              <path d="M14 30Q21 23 28 30L21 36Z" fill="currentColor" />
-            </svg>
-            Famna
+            <Wordmark />
           </button>
           <nav className="mr-auto flex items-center gap-1.5 max-xl:gap-0 xl:ml-16 max-lg:order-3 max-lg:basis-full max-lg:justify-between">
             {nav.map((s, i) => {
