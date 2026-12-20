@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -99,6 +99,9 @@ export function Metrics({ p, r }: Data) {
     </div>
   );
 }
+const personColor = (i: number) =>
+  ["var(--teal)", "#cf5274", "#8a63d2", "#3f9c5a"][i] ??
+  `hsl(${(i * 137 + 200) % 360} 55% 50%)`;
 export function Chart({
   r,
   p,
@@ -111,27 +114,30 @@ export function Chart({
     ? r.series.map((s) => ({ ...s, net: s.persons[scope - 1].net }))
     : r.series;
   const expense = scope ? 0 : p.expenses;
-  const hi = Math.max(...rows.map((s) => s.net), expense, 10000),
+  const members = scope
+    ? []
+    : p.parents
+        .map((a, i) => ({ name: a.name, i, household: a.household }))
+        .filter((a) => a.household);
+  const people = members.length > 1 ? members : [];
+  const hi = Math.max(
+      ...rows.map((s) => s.net),
+      ...people.flatMap(({ i }) => rows.map((s) => s.persons[i].net)),
+      expense,
+      10000,
+    ),
     step = Math.ceil(hi / 40000) * 10000;
   const x = (i: number) => 32 + (i / Math.max(1, rows.length - 1)) * 536,
     y = (n: number) => 168 - (156 * n) / (4 * step);
-  let line = "M" + x(0) + " " + y(rows[0].net);
-  rows.slice(1).forEach(({ net }, i) => {
-    const mid = (x(i) + x(i + 1)) / 2;
-    line +=
-      " C" +
-      mid +
-      " " +
-      y(rows[i].net) +
-      " " +
-      mid +
-      " " +
-      y(net) +
-      " " +
-      x(i + 1) +
-      " " +
-      y(net);
-  });
+  const curve = (values: number[]) => {
+    let d = "M" + x(0) + " " + y(values[0]);
+    values.slice(1).forEach((n, i) => {
+      const mid = (x(i) + x(i + 1)) / 2;
+      d += ` C${mid} ${y(values[i])} ${mid} ${y(n)} ${x(i + 1)} ${y(n)}`;
+    });
+    return d;
+  };
+  const line = curve(rows.map((s) => s.net));
   return (
     <section className="panel graph">
       <div className="heading">
@@ -158,12 +164,22 @@ export function Chart({
         </div>
       )}
       <div className="chartkey">
-        <span>
+        <span className="net">
           <i />
-          Nettoinkomst
+          {people.length ? "Netto totalt" : "Nettoinkomst"}
         </span>
+        {people.map(({ name, i }, n) => (
+          <span
+            className="person"
+            key={i}
+            style={{ "--swatch": personColor(n) } as CSSProperties}
+          >
+            <i />
+            {name}
+          </span>
+        ))}
         {!scope && (
-          <span>
+          <span className="expense">
             <i />
             Utgifter
           </span>
@@ -172,7 +188,11 @@ export function Chart({
       <div className="canvas" onMouseLeave={() => A(-1)}>
         <svg
           viewBox="0 0 586 202"
-          aria-label="Uppskattat netto och utgifter per månad"
+          aria-label={
+            people.length
+              ? "Uppskattat netto totalt och per person samt utgifter per månad"
+              : "Uppskattat netto och utgifter per månad"
+          }
           role="img"
         >
           <defs>
@@ -197,6 +217,16 @@ export function Chart({
             d={line + " L" + x(rows.length - 1) + " 168 H32Z"}
             fill="url(#area)"
           />
+          {people.map(({ i }, n) => (
+            <path
+              key={i}
+              d={curve(rows.map((s) => s.persons[i].net))}
+              stroke={personColor(n)}
+              fill="none"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          ))}
           <path
             d={line}
             stroke="var(--primary)"
@@ -253,6 +283,12 @@ export function Chart({
           >
             {format(rows[active].m, { month: "short", year: "numeric" })} ·{" "}
             {kr(rows[active].net)}
+            {people.map(({ name, i }, n) => (
+              <span className="person" key={i}>
+                <i style={{ background: personColor(n) }} />
+                {name} · {kr(rows[active].persons[i].net)}
+              </span>
+            ))}
           </div>
         )}
       </div>
