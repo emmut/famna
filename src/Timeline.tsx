@@ -52,7 +52,7 @@ export function Face({ i }: { i: number }) {
                 fill="#533532"
                 d="M6 48Q3 41 8 26C6 12 13 5 23 5Q38 4 38 24L43 48"
               />
-              <path fill="#966cef" d="M5 48Q7 36 24 36Q39 36 43 48" />
+              <path fill="#4586da" d="M5 48Q7 36 24 36Q39 36 43 48" />
             </>
           ) : (
             <path fill="#2c9188" d="M4 48Q7 35 24 36Q40 35 44 48" />

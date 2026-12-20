@@ -207,7 +207,7 @@ export function Chart({
           {!scope && (
             <path
               d={"M32 " + y(p.expenses) + "H573"}
-              stroke="#ef9b4e"
+              stroke="var(--expense)"
               strokeWidth="2"
               strokeDasharray="6 5"
             />
@@ -226,7 +226,7 @@ export function Chart({
                   cx={x(i)}
                   cy={y(net)}
                   r={active === i ? 5 : 3.3}
-                  fill="white"
+                  fill="var(--card)"
                   stroke="var(--primary)"
                   strokeWidth="2"
                 />

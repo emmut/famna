@@ -35,6 +35,7 @@ import {
 import { calculate, checklist } from "./domain/calculate";
 import { format } from "./domain/dates";
 import { sources, versions, type Source } from "./domain/rules";
+import { ThemeMenu } from "./ThemeMenu";
 import { Timeline } from "./Timeline";
 import { Settings, Editor } from "./Forms";
 import { Metrics, Chart, Split, Review, Finance, Balances } from "./Overview";
@@ -207,6 +208,7 @@ export function App() {
               <SlidersHorizontal data-icon="inline-start" />
               Grunduppgifter
             </Button>
+            <ThemeMenu />
             <Button
               size="icon"
               aria-label="Hjälp och källor"

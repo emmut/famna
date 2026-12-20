@@ -4,6 +4,7 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
+import { themeScript, themeStyle } from "../theme";
 import css from "../styles.css?url";
 export const Route = createRootRoute({
   head: () => ({
@@ -12,14 +13,14 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Famna – Föräldraledighetsplanerare" },
     ],
-    links: [
-      { rel: "icon", href: "/favicon.svg" },
-      { rel: "stylesheet", href: css },
-    ],
+    links: [{ rel: "icon", href: "/favicon.svg" }],
   }),
   shellComponent: ({ children }) => (
-    <html lang="sv">
+    <html lang="sv" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <style>{themeStyle}</style>
+        <link rel="stylesheet" href={css} />
         <HeadContent />
       </head>
       <body>
