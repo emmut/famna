@@ -28,7 +28,7 @@ Webbläsartesterna förutsätter en körande utvecklingsserver och Chromium på 
 
 ## Cloudflare Workers
 
-Famna använder [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) utan ett eget serverskript. Bygget kopierar TanStack Starts `_shell.html` till `index.html`. Wrangler publicerar bara `dist/client`. Vid navigering till en okänd sökväg skickar Cloudflare `index.html` så att TanStack Router kan hantera adressen.
+Famna är en ren statisk SPA och använder [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) utan serverskript. TanStack Start körs i SPA-läge med `spa.enabled` i `vite.config.ts`. Shellen skrivs direkt till `dist/client/index.html` via `spa.prerender.outputPath: "/index"`, så inget efterbyggnadssteg behövs. `wrangler.jsonc` publicerar `dist/client` och skickar okända sökvägar till `index.html` med `not_found_handling: "single-page-application"`, vilket låter TanStack Router hantera adressen. `public/_headers` ger hasherande tillgångar lång cache.
 
 ### Koppla GitHub till Workers Builds
 
@@ -50,7 +50,7 @@ Famna använder [Workers Static Assets](https://developers.cloudflare.com/worker
 
 ### Testa lokalt
 
-Kör `pnpm preview` för att bygga appen och starta Wrangler lokalt på http://localhost:8787. Avsluta med Ctrl+C. Kör `pnpm run deploy --dry-run` för att kontrollera publiceringspaketet utan att ladda upp det.
+`pnpm dev` startar utvecklingsservern på http://localhost:3000. Kör `pnpm preview` för att bygga appen och starta Wrangler lokalt på http://localhost:8787 med samma statiska routning som i produktion. Avsluta med Ctrl+C. Kör `pnpm run deploy --dry-run` för att kontrollera publiceringspaketet utan att ladda upp det.
 
 Kör `pnpm run cf:types` när du ändrar `wrangler.jsonc` eller uppgraderar Wrangler. Kommandot genererar `worker-configuration.d.ts` lokalt. Typerna hålls utanför webbklientens TypeScript-konfiguration tills en Worker med egen serverkod behövs.
 
@@ -63,7 +63,7 @@ pnpm exec wrangler login
 pnpm run deploy
 ```
 
-Använd `pnpm run deploy` eftersom `pnpm deploy` är ett separat inbyggt kommando i pnpm. Det manuella skriptet bygger appen först. Workers Builds kör byggsteget separat och anropar därför Wrangler direkt.
+Använd `pnpm run deploy` eftersom `pnpm deploy` är ett separat inbyggt kommando i pnpm. Skriptet bygger appen och publicerar sedan `dist/client` med Wrangler. Workers Builds kör byggsteget separat och anropar därför Wrangler direkt.
 
 ## Modell och kontroll
 

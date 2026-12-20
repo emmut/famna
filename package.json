@@ -4,8 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "vite --port 3000",
-    "build": "vite build && node -e \"require('node:fs').copyFileSync('dist/client/_shell.html','dist/client/index.html')\"",
+    "dev": "vite dev",
+    "build": "vite build",
     "test": "node --import tsx tests/engine.test.ts",
     "check": "tsc --noEmit",
     "test:browser": "node tests/agent.mjs && node tests/smoke.mjs && node tests/theme.mjs && node tests/family.mjs",
