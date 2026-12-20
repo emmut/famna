@@ -44,6 +44,7 @@ import { NewPlan } from "./Family";
 import { Settings, Editor } from "./Forms";
 import { Metrics, Chart, Split, Review, Finance, Balances } from "./Overview";
 import { Compare } from "./Compare";
+import { Glossary } from "./Glossary";
 const nav = ["Planering", "Ekonomi", "Jämför planer", "Checklista"],
   icons = [CalendarRange, ChartNoAxesCombined, Columns2, ListChecks];
 const key = "famna.plans.v1";
@@ -221,6 +222,7 @@ export function App() {
                 </button>
               );
             })}
+            <Glossary />
           </nav>
           <div className="flex items-center gap-1.25 max-sm:gap-0">
             <Button

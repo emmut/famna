@@ -50,6 +50,54 @@ try {
     await page.getByLabel("Utgifter (kr/mån)").inputValue(),
     "30000",
   );
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert(entries.some((item) => item.label === "Ordlista"));
+  const opened = await click("Ordlista");
+  assert(opened.ok, opened.error?.message);
+
+  const glossary = page.getByRole("dialog", { name: "Ordlista" });
+  const search = glossary.getByRole("searchbox", { name: "Sök begrepp" });
+  await search.waitFor();
+  await page.waitForFunction(() => document.activeElement?.type === "search");
+  assert((await snapshot()).some((item) => item.label === "Sök begrepp"));
+
+  const searched = await page.evaluate(async () =>
+    (await window.bridge).agent.act({
+      steps: [
+        {
+          ref: "Sök begrepp",
+          action: "setValue",
+          args: ["foraldrapenningtillagg"],
+        },
+      ],
+    }),
+  );
+  assert(searched.ok, searched.error?.message);
+  assert.deepEqual(await glossary.locator("dt").allTextContents(), [
+    "Föräldralön",
+  ]);
+  const source = glossary.getByRole("link", { name: "Unionen, föräldralön" });
+  assert.equal(
+    await source.getAttribute("href"),
+    "https://www.unionen.se/rad-och-stod/foraldralon",
+  );
+  assert.equal(await source.getAttribute("target"), "_blank");
+  assert.equal(await source.getAttribute("rel"), "noreferrer");
+
+  await search.fill("okänt begrepp");
+  assert.equal(
+    await glossary.getByRole("status").textContent(),
+    "Inga begrepp matchar sökningen.",
+  );
+  await page.keyboard.press("Escape");
+  await glossary.waitFor({ state: "hidden" });
+  assert(
+    await page
+      .getByRole("button", { name: "Ordlista" })
+      .evaluate((button) => button === document.activeElement),
+  );
 } finally {
   await browser.close();
 }
