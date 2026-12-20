@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { BookOpen } from "lucide-react";
 import { Button } from "./components/ui/button";
 import {
@@ -11,9 +12,15 @@ import {
 } from "./components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "./components/ui/field";
 import { Input } from "./components/ui/input";
-import { searchGlossary } from "./domain/glossary";
+import {
+  glossaryEntryFromHash,
+  glossaryHash,
+  glossaryIndexHash,
+  searchGlossary,
+} from "./domain/glossary";
 import type { Source } from "./domain/rules";
 import { SourceLink } from "./shared";
+import { GlossaryLink, GlossaryText } from "./GlossaryText";
 
 const sourceLabels: Partial<Record<Source, string>> = {
   Försäkringskassan: "Försäkringskassan om föräldrapenning",
@@ -25,16 +32,40 @@ const sourceLabels: Partial<Record<Source, string>> = {
 };
 
 export function Glossary() {
+  const hash = useLocation({ select: (location) => location.hash });
+  const navigate = useNavigate();
+  const linked =
+    hash === glossaryIndexHash || hash.startsWith(glossaryIndexHash + "/");
+  const [browsing, setBrowsing] = useState(false);
   const [query, setQuery] = useState("");
+  const [lastOpenHash, setLastOpenHash] = useState(hash);
+  const open = browsing || linked;
+  if (open && hash !== lastOpenHash) setLastOpenHash(hash);
+  const displayedHash = open ? hash : lastOpenHash;
+  const linkedEntry = glossaryEntryFromHash(displayedHash);
   const searchId = useId();
+  const title = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const entries = searchGlossary(query);
+  useEffect(() => {
+    if (open) (linkedEntry ? title.current : input.current)?.focus();
+  }, [displayedHash, open, linkedEntry]);
 
   return (
     <Dialog
+      open={open}
       onOpenChange={(open) => {
-        if (open) setQuery("");
+        setBrowsing(open);
+        setQuery("");
+        if (!open && linked) {
+          void navigate({
+            to: "/",
+            hash: "",
+            replace: true,
+            resetScroll: false,
+          });
+        }
       }}
     >
       <DialogTrigger
@@ -49,60 +80,102 @@ export function Glossary() {
         Ordlista
       </DialogTrigger>
       <DialogContent
-        initialFocus={() => input.current}
-        className="max-h-[min(85dvh,42rem)] grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden rounded-2xl p-7 shadow-2xl ring-0 max-md:p-5.5 max-sm:p-4.5 sm:max-w-155"
+        initialFocus={() => (linkedEntry ? title.current : input.current)}
+        className="max-h-[min(85dvh,42rem)] grid-rows-[auto_auto_minmax(0,1fr)] overflow-auto rounded-2xl p-7 shadow-2xl ring-0 max-md:p-5.5 max-sm:p-4.5 sm:max-w-155"
       >
         <DialogHeader className="pr-5">
-          <DialogTitle className="font-display text-lg leading-snug font-extrabold tracking-tight sm:text-xl">
-            Ordlista
+          <DialogTitle
+            ref={title}
+            tabIndex={-1}
+            className="font-display text-lg leading-snug font-extrabold tracking-tight outline-none sm:text-xl"
+          >
+            {linkedEntry?.term ?? "Ordlista"}
           </DialogTitle>
           <DialogDescription className="leading-relaxed">
-            Begrepp om föräldraledighet, dagar och ekonomi. Följ källänken för
-            aktuella villkor.
+            {linkedEntry ? (
+              <GlossaryText excludeHash={displayedHash}>
+                {linkedEntry.description}
+              </GlossaryText>
+            ) : (
+              "Begrepp om föräldraledighet, dagar och ekonomi. Följ källänken för aktuella villkor."
+            )}
           </DialogDescription>
         </DialogHeader>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor={searchId} className="text-caption">
-              Sök begrepp
-            </FieldLabel>
-            <Input
-              ref={input}
-              id={searchId}
-              type="search"
-              placeholder="Exempelvis föräldralön eller SGI"
-              className="h-10"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                if (results.current) results.current.scrollTop = 0;
+        {linkedEntry ? (
+          <div className="flex flex-col items-start gap-4">
+            <SourceLink name={linkedEntry.source}>
+              {sourceLabels[linkedEntry.source] ?? linkedEntry.source}
+            </SourceLink>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                void navigate({
+                  to: "/",
+                  hash: glossaryIndexHash,
+                  hashScrollIntoView: false,
+                  replace: true,
+                  resetScroll: false,
+                });
               }}
-            />
-          </Field>
-        </FieldGroup>
-        <div
-          ref={results}
-          className="overflow-y-auto overscroll-contain border-t pr-2"
-        >
-          <p role="status" className={entries.length ? "sr-only" : "py-4"}>
-            {entries.length
-              ? `${entries.length} ${entries.length === 1 ? "träff" : "träffar"}`
-              : "Inga begrepp matchar sökningen."}
-          </p>
-          <dl className="divide-y">
-            {entries.map(({ term, description, source }) => (
-              <div key={term} className="flex flex-col gap-1 py-3.5">
-                <dt className="font-semibold">{term}</dt>
-                <dd className="flex flex-col items-start gap-1.5 leading-relaxed">
-                  <p>{description}</p>
-                  <SourceLink name={source}>
-                    {sourceLabels[source] ?? source}
-                  </SourceLink>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+            >
+              Visa hela ordlistan
+            </Button>
+          </div>
+        ) : (
+          <>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={searchId} className="text-caption">
+                  Sök begrepp
+                </FieldLabel>
+                <Input
+                  ref={input}
+                  id={searchId}
+                  type="search"
+                  placeholder="Exempelvis föräldralön eller SGI"
+                  className="h-10"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    if (results.current) results.current.scrollTop = 0;
+                  }}
+                />
+              </Field>
+            </FieldGroup>
+            <div
+              ref={results}
+              className="overflow-y-auto overscroll-contain border-t pr-2"
+            >
+              <p role="status" className={entries.length ? "sr-only" : "py-4"}>
+                {entries.length
+                  ? `${entries.length} ${entries.length === 1 ? "träff" : "träffar"}`
+                  : "Inga begrepp matchar sökningen."}
+              </p>
+              <dl className="divide-y">
+                {entries.map(({ id, term, description, source }) => (
+                  <div key={id} className="flex flex-col gap-1 py-3.5">
+                    <dt className="font-semibold">
+                      <GlossaryLink hash={glossaryHash(id)}>
+                        {term}
+                      </GlossaryLink>
+                    </dt>
+                    <dd className="flex flex-col items-start gap-1.5 leading-relaxed">
+                      <p>
+                        <GlossaryText excludeHash={glossaryHash(id)}>
+                          {description}
+                        </GlossaryText>
+                      </p>
+                      <SourceLink name={source}>
+                        {sourceLabels[source] ?? source}
+                      </SourceLink>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

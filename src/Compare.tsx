@@ -19,6 +19,7 @@ import { calculate, type Result } from "./domain/calculate";
 import { alternatives, defaults, goals } from "./domain/optimize";
 import type { Data } from "./Overview";
 import { format } from "./domain/dates";
+import { GlossaryText } from "./GlossaryText";
 function explanation(
   rows: ReturnType<typeof alternatives>,
   current: Result,
@@ -52,7 +53,11 @@ function explanation(
     <>
       <p className="my-2 text-caption">
         <b>{best.plan.name}</b> får högst poäng bland de prövade alternativen
-        med {selected.map((i) => details[i]).join(", ")}.
+        med{" "}
+        <GlossaryText>
+          {selected.map((i) => details[i]).join(", ")}
+        </GlossaryText>
+        .
       </p>
       {!vs && best.plan.name === "Nuvarande plan" ? (
         <p className="my-2 text-caption">
@@ -61,14 +66,17 @@ function explanation(
       ) : (
         <p className="my-2 text-caption">
           Jämfört med {vs?.plan.name ?? "nuvarande plan"} ger det{" "}
-          {delta(r.total - other.total, "kr")} i netto. Gemensamma lediga dagar
-          blir {days(r.together - other.together)} och sparade dagar blir{" "}
+          {delta(r.total - other.total, "kr")} i{" "}
+          <GlossaryText>netto</GlossaryText>. Gemensamma lediga dagar blir{" "}
+          {days(r.together - other.together)} och sparade dagar blir{" "}
           {days(r.left - other.left)}.
         </p>
       )}
       <p className="my-2 text-caption">
-        Kontrollera uttagsnivåer och datum genom att spara ett förslag som nytt
-        scenario. Ett förslag kan kräva att ni för över dagar mellan er.
+        <GlossaryText>
+          Kontrollera uttagsnivåer och datum genom att spara ett förslag som
+          nytt scenario. Ett förslag kan kräva att ni för över dagar mellan er.
+        </GlossaryText>
       </p>
     </>
   );
@@ -130,7 +138,9 @@ export function Compare({
                 "Dagar kvar",
                 "",
               ].map((s) => (
-                <FiguresColumn key={s}>{s}</FiguresColumn>
+                <FiguresColumn key={s}>
+                  <GlossaryText>{s}</GlossaryText>
+                </FiguresColumn>
               ))}
             </FiguresRow>
           </TableHeader>
@@ -177,9 +187,11 @@ export function Compare({
           </FiguresBody>
         </FiguresTable>
         <p className="my-2 text-caption">
-          ¹ Sammanhängande kalenderdagar. ² Ledighet i hela dagar per person,
-          inklusive semester. Beloppen är uppskattningar för {format(p.start)} –{" "}
-          {format(p.until)}.
+          <GlossaryText>
+            ¹ Sammanhängande kalenderdagar. ² Ledighet i hela dagar per person,
+            inklusive semester. Beloppen är uppskattningar för {format(p.start)}{" "}
+            – {format(p.until)}.
+          </GlossaryText>
         </p>
       </>
     );
@@ -189,11 +201,13 @@ export function Compare({
       <Panel>
         <h2 className="mb-4">Optimera plan</h2>
         <p className="mb-5 text-caption">
-          Välj ett eller flera mål med lika vikt. Vi provar olika byten,
-          uttagstakter och gemensamma perioder fram till förskolestart. Planens
-          slutdatum är gränsen för jämförelsen.{" "}
-          {p.parents.length > p.guardians &&
-            "För fler deltagare provar vi också turer i slutet av perioden utifrån överförda dagar. Lås egna perioder för andra upplägg."}
+          <GlossaryText>
+            Välj ett eller flera mål med lika vikt. Vi provar olika byten,
+            uttagstakter och gemensamma perioder fram till förskolestart.
+            Planens slutdatum är gränsen för jämförelsen.{" "}
+            {p.parents.length > p.guardians &&
+              "För fler deltagare provar vi också turer i slutet av perioden utifrån överförda dagar. Lås egna perioder för andra upplägg."}
+          </GlossaryText>
         </p>
         <form
           onChange={() => R(undefined)}
@@ -251,7 +265,8 @@ export function Compare({
           </fieldset>
           <p className="my-2 text-caption">
             <LockKeyhole className="inline size-4 text-primary" />{" "}
-            {p.blocks.filter((b) => b.locked).length} låsta perioder · Netto
+            {p.blocks.filter((b) => b.locked).length} låsta perioder ·{" "}
+            <GlossaryText>Netto</GlossaryText>
             minst {kr(p.min)}/mån · Sparande minst 0 kr. Lås perioder på
             tidslinjen och ändra inkomstgränsen i Grunduppgifter.
           </p>
@@ -282,8 +297,11 @@ export function Compare({
               </>
             ) : (
               <p className="my-2 text-caption">
-                Kontrollera låsta perioder, tidsintervallet och tidigare uttag.
-                Prova att sänka gränserna eller se över förskolestarten.
+                <GlossaryText>
+                  Kontrollera låsta perioder, tidsintervallet och tidigare
+                  uttag. Prova att sänka gränserna eller se över
+                  förskolestarten.
+                </GlossaryText>
               </p>
             )}
           </div>

@@ -30,6 +30,7 @@ import { birth, type Plan } from "./domain/model";
 import { months, shift, format, plus, diff } from "./domain/dates";
 import { type Result } from "./domain/calculate";
 import { base, versions } from "./domain/rules";
+import { GlossaryText } from "./GlossaryText";
 export type Data = { p: Plan; r: Result };
 // Icon tile colors per metric, in the same order as the metric cards.
 const tiles = [
@@ -109,7 +110,7 @@ export function Metrics({ p, r }: Data) {
               <Icon className="size-5 max-sm:size-4" />
             </div>
             <CardTitle className="text-sm font-semibold tracking-tight text-label max-xl:text-caption max-sm:text-xs">
-              {label}
+              <GlossaryText>{label}</GlossaryText>
             </CardTitle>
             <button
               aria-label={"Om " + label}
@@ -132,7 +133,7 @@ export function Metrics({ p, r }: Data) {
                 i === 1 && r.avg >= p.expenses && "text-positive",
               )}
             >
-              {text}
+              <GlossaryText>{text}</GlossaryText>
             </p>
           </CardContent>
         </Card>
@@ -192,9 +193,13 @@ export function Chart({
     <Panel className="lg:col-span-3">
       <PanelHeader>
         <h2>
-          {scope
-            ? p.parents[scope - 1].name + " · netto"
-            : "Hushållets ekonomi"}
+          {scope ? (
+            <>
+              {p.parents[scope - 1].name} · <GlossaryText>netto</GlossaryText>
+            </>
+          ) : (
+            <GlossaryText>Hushållets ekonomi</GlossaryText>
+          )}
         </h2>
         {go && (
           <Button
@@ -221,7 +226,9 @@ export function Chart({
       <div className="mt-4.5 mb-2.75 flex flex-wrap items-center gap-x-5.5 gap-y-2.5 text-xs text-label max-sm:mt-3">
         <span className="flex items-center gap-2">
           <i className="relative h-0.75 w-5 rounded-xs bg-primary after:absolute after:-top-0.5 after:left-1.5 after:size-1.75 after:rounded-full after:bg-primary" />
-          {people.length ? "Netto totalt" : "Nettoinkomst"}
+          <GlossaryText>
+            {people.length ? "Netto totalt" : "Nettoinkomst"}
+          </GlossaryText>
         </span>
         {people.map(({ name, i }, n) => (
           <span className="flex items-center gap-2" key={i}>
@@ -454,7 +461,9 @@ export function Balances({ p, r }: Data) {
             "Ledig tid i planen",
           ].map((s, j) => (
             <FiguresRow key={s}>
-              <FiguresLabel>{s}</FiguresLabel>
+              <FiguresLabel>
+                <GlossaryText>{s}</GlossaryText>
+              </FiguresLabel>
               {p.parents.map((a, i) => (
                 <FiguresCell key={i}>
                   {j === 3
@@ -473,13 +482,18 @@ export function Balances({ p, r }: Data) {
         </FiguresBody>
       </FiguresTable>
       <p className="text-caption">
-        Använt / kvar inklusive tidigare uttag och överföringar. Ledig tid visas
-        i hela dagars motsvarighet, inklusive semester. Efter fyraårsdagen
-        gäller det gemensamma taket före individuella saldon.
+        <GlossaryText>
+          Använt / kvar inklusive tidigare uttag och överföringar. Ledig tid
+          visas i hela dagars motsvarighet, inklusive semester. Efter
+          fyraårsdagen gäller det gemensamma taket före individuella saldon.
+        </GlossaryText>
       </p>
       <p className="text-caption">
-        {num(r.left)} föräldrapenningdagar kvar tillsammans · {num(10 - r.ten)}{" "}
-        av 10 dagar vid födseln kvar · {num(r.doubles)} dubbeldagar använda.
+        <GlossaryText>
+          {num(r.left)} föräldrapenningdagar kvar tillsammans ·{" "}
+          {num(10 - r.ten)} av 10 dagar vid födseln kvar · {num(r.doubles)}{" "}
+          dubbeldagar använda.
+        </GlossaryText>
       </p>
     </>
   );
@@ -514,11 +528,14 @@ export function Review({
                 >
                   {severity}
                 </Badge>
-                {title}
+                <span>
+                  <GlossaryText>{title}</GlossaryText>
+                </span>
                 <ChevronRight className="ml-auto size-4 shrink-0 text-primary group-open/details:rotate-90" />
               </summary>
               <p className="my-2 text-caption">
-                {format(d)} · {action} <SourceLink name={source} />
+                {format(d)} · <GlossaryText>{action}</GlossaryText>{" "}
+                <SourceLink name={source} />
               </p>
             </details>
           ))}
@@ -542,7 +559,9 @@ export function Review({
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([d, s]) => (
             <DateRow key={s + d}>
-              <span>{s}</span>
+              <span>
+                <GlossaryText>{s}</GlossaryText>
+              </span>
               <DateValue>{format(d)}</DateValue>
             </DateRow>
           ))}
@@ -578,7 +597,9 @@ export function Finance({ p, r }: Data) {
             "Sparande vid slut": r.saved,
           }).map(([k, v]) => (
             <DateRow key={k}>
-              {k}
+              <span>
+                <GlossaryText>{k}</GlossaryText>
+              </span>
               <DateValue>{kr(v)}</DateValue>
             </DateRow>
           ))}
@@ -586,7 +607,9 @@ export function Finance({ p, r }: Data) {
       </div>
       <Panel>
         <PanelHeader className="max-sm:flex-wrap">
-          <h2>Månadskalkyl</h2>
+          <h2>
+            <GlossaryText>Månadskalkyl</GlossaryText>
+          </h2>
           <Select
             hideLabel
             className="w-50"
@@ -617,7 +640,9 @@ export function Finance({ p, r }: Data) {
           <FiguresBody>
             {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
               <FiguresRow key={k}>
-                <FiguresLabel>{labels[k]}</FiguresLabel>
+                <FiguresLabel>
+                  <GlossaryText>{labels[k]}</GlossaryText>
+                </FiguresLabel>
                 {[
                   ...persons.map((a) => a[k]),
                   persons.reduce(
@@ -641,7 +666,7 @@ export function Finance({ p, r }: Data) {
                 <FiguresLabel
                   colSpan={k.startsWith("Bortfall") ? 1 : persons.length + 1}
                 >
-                  {k}
+                  <GlossaryText>{k}</GlossaryText>
                 </FiguresLabel>
                 {k.startsWith("Bortfall") &&
                   persons.map((a, j) => (
@@ -662,22 +687,28 @@ export function Finance({ p, r }: Data) {
         <details className="border-y py-3.5">
           <summary className="font-semibold">Så räknar vi</summary>
           <p className="my-2 text-caption">
-            Beloppen är uppskattningar före avstämning med arbetsgivare och
-            myndighet. Planen räknar hela budgetmånader, även vid delvis
-            planerad månad. Bidrag fördelas på vårdnadshavarna från månaden
-            efter födseln.
+            <GlossaryText>
+              Beloppen är uppskattningar före avstämning med arbetsgivare och
+              myndighet. Planen räknar hela budgetmånader, även vid delvis
+              planerad månad. Bidrag fördelas på vårdnadshavarna från månaden
+              efter födseln.
+            </GlossaryText>
           </p>
           <p className="my-2 text-caption">
-            En hel sjukpenningdag beräknas som 0,8 × 0,97 × SGI / 365 med ett
-            SGI-tak på {kr(10 * base(p, row.m))}. Grundnivån är 250 kr,
-            lägstanivån 180 kr. För 10-dagar används 7,5 prisbasbelopp och
-            angivna årsarbetsdagar.
+            <GlossaryText>
+              En hel sjukpenningdag beräknas som 0,8 × 0,97 × SGI / 365 med ett
+              SGI-tak på {kr(10 * base(p, row.m))}. Grundnivån är 250 kr,
+              lägstanivån 180 kr. För 10-dagar används 7,5 prisbasbelopp och
+              angivna årsarbetsdagar.
+            </GlossaryText>
           </p>
           <p className="my-2 text-caption">
-            Löneavdrag följer andelen kalenderdagar eller schematimmar. Semester
-            och 10-dagar följer alltid schemat. Semester återför avdraget med
-            ett tillägg. Föräldralön följer angivet avtal per ersatt dag, med
-            årsbelopp delat med 365.
+            <GlossaryText>
+              Löneavdrag följer andelen kalenderdagar eller schematimmar.
+              Semester och 10-dagar följer alltid schemat. Semester återför
+              avdraget med ett tillägg. Föräldralön följer angivet avtal per
+              ersatt dag, med årsbelopp delat med 365.
+            </GlossaryText>
           </p>
           {p.parents.map((a, j) => (
             <p key={j} className="my-2 text-caption">

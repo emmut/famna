@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   DatePicker,
@@ -23,6 +23,8 @@ import {
 import { sources, type Source } from "./domain/rules";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "cn";
+import { GlossaryLink, GlossaryText } from "./GlossaryText";
+import { glossaryMatches } from "./domain/glossary";
 export const num = (n: number) =>
   n.toLocaleString("sv-SE", { maximumFractionDigits: 3 });
 export const kr = (n: number) => num(Math.round(n)) + " kr";
@@ -103,10 +105,10 @@ export function Modal({
       <DialogContent className="max-h-11/12 overflow-auto overscroll-contain rounded-2xl p-7 shadow-2xl ring-0 max-md:p-5.5 max-sm:p-4.5 sm:max-w-155">
         <DialogHeader className="pr-5">
           <DialogTitle className="font-display text-lg leading-snug font-extrabold tracking-tight sm:text-xl">
-            {title}
+            <GlossaryText>{title}</GlossaryText>
           </DialogTitle>
           <DialogDescription className="leading-relaxed">
-            {desc}
+            <GlossaryText>{desc}</GlossaryText>
           </DialogDescription>
         </DialogHeader>
         {children}
@@ -134,7 +136,9 @@ export function Text({
     return (
       <Field>
         <FieldLabel htmlFor={id} className="cursor-pointer text-caption">
-          {label}
+          <span>
+            <GlossaryText>{label}</GlossaryText>
+          </span>
         </FieldLabel>
         <DatePicker
           required={required}
@@ -156,7 +160,9 @@ export function Text({
   return (
     <Field>
       <FieldLabel htmlFor={id} className="cursor-pointer text-caption">
-        {label}
+        <span>
+          <GlossaryText>{label}</GlossaryText>
+        </span>
       </FieldLabel>
       <Input
         className="h-10 md:text-sm"
@@ -183,7 +189,9 @@ export function Num({
   return (
     <Field>
       <FieldLabel htmlFor={id} className="cursor-pointer text-caption">
-        {label}
+        <span>
+          <GlossaryText>{label}</GlossaryText>
+        </span>
       </FieldLabel>
       <Input
         className="h-10 md:text-sm"
@@ -205,20 +213,39 @@ export function Select({
   set,
   options,
   hideLabel = false,
+  glossaryOptions = false,
   className,
 }: Props<string> & {
   options: Record<string, string>;
   hideLabel?: boolean;
+  glossaryOptions?: boolean;
   className?: string;
 }) {
   const id = useId();
+  const optionLinks = new Map<string, string>();
+  if (glossaryOptions) {
+    const labelTerms = new Set(glossaryMatches(label).map(({ hash }) => hash));
+    for (const option of Object.values(options)) {
+      for (const { hash, text } of glossaryMatches(option)) {
+        if (!labelTerms.has(hash) && !optionLinks.has(hash)) {
+          optionLinks.set(hash, text);
+        }
+      }
+    }
+  }
   return (
     <Field className={className}>
       <FieldLabel
         htmlFor={id}
         className={cn("cursor-pointer text-caption", hideLabel && "sr-only")}
       >
-        {label}
+        {hideLabel ? (
+          label
+        ) : (
+          <span>
+            <GlossaryText>{label}</GlossaryText>
+          </span>
+        )}
       </FieldLabel>
       <NativeSelect
         id={id}
@@ -233,6 +260,17 @@ export function Select({
           </NativeSelectOption>
         ))}
       </NativeSelect>
+      {optionLinks.size > 0 && (
+        <FieldDescription>
+          <span className="mr-2">I ordlistan</span>
+          {[...optionLinks].map(([hash, text], index) => (
+            <span key={hash}>
+              {index > 0 && " · "}
+              <GlossaryLink hash={hash}>{text}</GlossaryLink>
+            </span>
+          ))}
+        </FieldDescription>
+      )}
     </Field>
   );
 }
@@ -253,7 +291,9 @@ export function Tick({
           done && "text-muted-foreground line-through",
         )}
       >
-        {label}
+        <span>
+          <GlossaryText>{label}</GlossaryText>
+        </span>
       </FieldLabel>
     </Field>
   );
