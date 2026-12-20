@@ -97,7 +97,7 @@ try {
   await click("Min plan");
   await click("Exempelplan");
   assert.deepEqual(await names(), ["Elin", "Johan"]);
-  await click("Ändra uppgifter och överför dagar");
+  await click("Grunduppgifter");
   await label("Antal vårdnadshavare").selectOption("1");
   await click("Spara uppgifter");
   await page.getByText("Elin", { exact: true }).first().waitFor();
