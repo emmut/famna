@@ -1,0 +1,571 @@
+import { useState } from "react";
+import { LockKeyhole, Trash2 } from "lucide-react";
+import { FieldGroup } from "./components/ui/field";
+import { Button } from "./components/ui/button";
+import { Alert, AlertDescription } from "./components/ui/alert";
+import { Modal, Text, Num, Tick, Select, Segments, kr } from "./shared";
+import { calculate, municipalities, taxRate } from "./domain/calculate";
+import {
+  birth,
+  insert,
+  kinds,
+  type Plan,
+  type Parent,
+  type Block,
+} from "./domain/model";
+import { diff } from "./domain/dates";
+type Props = { p: Plan; save: (p: Plan) => void; close: () => void };
+export function Settings({ p, save, close }: Props) {
+  const [draft, set] = useState(() => structuredClone(p)),
+    [tab, T] = useState(0);
+  const edit = (patch: Partial<Plan>) => set({ ...draft, ...patch });
+  const i = tab - 1,
+    a = draft.parents[i];
+  const change = (patch: Partial<Parent>) =>
+    edit({
+      parents: draft.parents.map((b, j) => (i === j ? { ...b, ...patch } : b)),
+    });
+  const n = (
+    k: keyof Plan,
+    label: string,
+    min = 0,
+    max?: number,
+    step?: number,
+  ) => (
+    <Num
+      key={k}
+      label={label}
+      v={draft[k] as number}
+      set={(v) => edit({ [k]: v })}
+      min={min}
+      max={max}
+      step={step}
+    />
+  );
+  const x = (k: keyof Parent, label: string, min = 0, max?: number) => (
+    <Num
+      key={k}
+      label={label}
+      v={a[k] as number}
+      set={(v) => change({ [k]: v })}
+      min={min}
+      max={max}
+    />
+  );
+  const d = (k: keyof Plan, label: string, required = true) => (
+    <Text
+      label={label}
+      type="date"
+      v={draft[k] as string}
+      set={(v) => edit({ [k]: v })}
+      min="2012-01-01"
+      max="2050-12-31"
+      required={required}
+    />
+  );
+  const error = validate(draft);
+  const [reset, R] = useState(false);
+  return (
+    <Modal
+      title="Grunduppgifter"
+      desc="Första gången visas ett exempel. Fyll i era uppgifter och kontrollera planperioden. Allt sparas i den här webbläsaren."
+      close={close}
+    >
+      <Segments
+        options={["Familj", p.parents[0].name, p.parents[1].name, "Dagar"]}
+        label="Uppgifter för"
+        value={tab}
+        set={T}
+      />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!error)
+            save({
+              ...draft,
+              name: draft.name === "Exempelplan" ? "Grundplan" : draft.name,
+              blocks: reset ? [] : draft.blocks,
+              done: reset ? [] : draft.done,
+            });
+        }}
+      >
+        <FieldGroup key={tab} className="formgrid">
+          {tab === 0 ? (
+            <>
+              {d("due", "Beräknad födsel")}
+              {d("born", "Faktisk födsel", false)}
+              {d("home", "Hem från BB", false)}
+              {d("school", "Önskad förskolestart")}
+              {d("start", "Planens första dag")}
+              {d("until", "Planens sista dag")}
+              <p className="wide">
+                Faktisk födsel ersätter beräknat datum. Perioderna ligger kvar
+                på sina datum. Utanför dem räknar vi med arbete.
+              </p>
+              <Tick label="Börja med tom tidslinje" v={reset} set={R} />
+              <Tick
+                label="Behöver bekräfta föräldraskap"
+                v={draft.confirm}
+                set={(v) => edit({ confirm: v })}
+              />
+              <h3 className="wide">Hushållets ekonomi</h3>
+              {n("expenses", "Utgifter (kr/mån)")}
+              {n("min", "Lägsta netto (kr/mån)")}
+              {n("savings", "Sparande (kr)")}
+              {n("extra", "Övriga barn med barnbidrag", 0, 20, 1)}
+              <details className="wide">
+                <summary>Bidrag, prognos och tidsfrister</summary>
+                <FieldGroup className="formgrid">
+                  {n("childAmount", "Bidrag per barn (kr/mån)")}
+                  {n("extraAmount", "Flerbarnstillägg (−1 = auto)", -1)}
+                  {d("gradeEnd", "Sista dag i årskurs fem", false)}
+                  {n("forecast", "Prisbasbelopp från 2028", 1)}
+                  {n("queue", "Förskolekö (månader)", 0, 36, 1)}
+                  {n("notice", "Anmälan till jobbet (månader)", 0, 12, 1)}
+                </FieldGroup>
+              </details>
+            </>
+          ) : tab === 3 ? (
+            <>
+              <p className="wide">
+                Utgångspunkt för ett barn med två vårdnadshavare är 195 dagar på
+                sjukpenningnivå och 45 på lägstanivå var. Ange uttag före
+                planens start, inklusive dubbeldagar i respektive nivå.
+              </p>
+              {draft.parents.map((parent, j) => (
+                <div key={j} className="wide">
+                  <h3>{parent.name}</h3>
+                  <FieldGroup className="formgrid">
+                    {(["usedHigh", "usedLow", "priorAbsence"] as const).map(
+                      (k, l) => (
+                        <Num
+                          key={k}
+                          label={
+                            [
+                              "Sjukpenningnivå",
+                              "Lägstanivå",
+                              "Semestergrundande frånvaro",
+                            ][l]
+                          }
+                          min={0}
+                          step={0.125}
+                          v={parent[k]}
+                          set={(v) =>
+                            edit({
+                              parents: draft.parents.map((b, t) =>
+                                t === j ? { ...b, [k]: v } : b,
+                              ),
+                            })
+                          }
+                        />
+                      ),
+                    )}
+                  </FieldGroup>
+                </div>
+              ))}
+              {n("priorDouble", "Tidigare dubbeldagar", 0, 60, 0.125)}
+              {n("priorBirth", "Använda 10-dagar", 0, 10, 0.125)}
+              <h3 className="wide">Överför dagar</h3>
+              <p className="wide">
+                Positivt antal överförs till {draft.parents[0].name}, negativt
+                till {draft.parents[1].name}. 90 dagar är reserverade per
+                person. Gör själva överföringen på Mina sidor.
+              </p>
+              {n("transfer", "Sjukpenningnivå", -105, 105, 0.125)}
+              {n("lowTransfer", "Lägstanivå", -45, 45, 0.125)}
+            </>
+          ) : (
+            <>
+              <Text
+                label="Förnamn"
+                v={a.name}
+                required
+                set={(v) => change({ name: v })}
+              />
+              {x("salary", "Heltidslön (kr/mån)")}
+              {x("work", "Ordinarie tjänst (%)", 1, 100)}
+              {x("sgi", "SGI (kr/år)")}
+              <Select
+                label="Kommun"
+                options={Object.fromEntries(municipalities.map((m) => [m, m]))}
+                v={a.city}
+                set={(city) => change({ city })}
+              />
+              {x("taxAdjust", "Skattejustering (%-enheter)", -20, 50)}
+              <p className="wide">
+                SGI är sjukpenninggrundande årsinkomst. Ange den separat från
+                lönen. Kommun och region tar ut {taxRate(a, draft.start)} %
+                enligt SCB. Nettot beräknas med en justerbar schablon.
+              </p>
+              <details className="wide">
+                <summary>Skatt och kvalificering</summary>
+                <p>
+                  Ange hur många procentenheter som ska dras från den justerade
+                  kommunalskatten. Välj noll för att använda hela skattesatsen.
+                  Schablonen ersätter inte Skatteverkets skattetabell.
+                </p>
+                <FieldGroup className="formgrid">
+                  {x("wageRelief", "Reduktion på lön", 0, 50)}
+                  {x("fpRelief", "Reduktion på ersättning", 0, 50)}
+                </FieldGroup>
+                <p>
+                  För att få inkomstbaserat belopp under barnets första 180
+                  uttagsdagar behöver du normalt ha haft rätt till sjukpenning
+                  över lägstanivån i 240 dagar i följd före beräknad födsel.
+                  Kontrollera med Försäkringskassan om du är osäker.
+                </p>
+              </details>
+              <Tick
+                label="Uppfyller 240-dagarsvillkoret"
+                v={a.qualifies}
+                set={(qualifies) => change({ qualifies })}
+              />
+              <details className="wide">
+                <summary>Arbetsschema och skiftgång</summary>
+                <p>
+                  Ange timmar per dag i en återkommande cykel från startdatum. 0
+                  betyder ledig. Tjänstgöringsgraden styr lönen.
+                </p>
+                <FieldGroup className="formgrid">
+                  <Text
+                    label="Cykelns första dag"
+                    type="date"
+                    required
+                    v={a.anchor}
+                    set={(anchor) => change({ anchor })}
+                  />
+                  <Select
+                    label="Cykellängd"
+                    options={Object.fromEntries(
+                      Array.from({ length: 42 }, (_, i) => [
+                        i + 1,
+                        i + 1 + " dagar",
+                      ]),
+                    )}
+                    v={String(a.hours.length)}
+                    set={(v) =>
+                      change({
+                        hours: Array.from(
+                          { length: +v },
+                          (_, i) => a.hours[i % a.hours.length],
+                        ),
+                      })
+                    }
+                  />
+                  {a.hours.map((h, j) => (
+                    <Num
+                      key={j}
+                      label={"Dag " + (j + 1)}
+                      v={h}
+                      min={0}
+                      max={24}
+                      set={(v) =>
+                        change({
+                          hours: a.hours.map((z, k) => (j === k ? v : z)),
+                        })
+                      }
+                    />
+                  ))}
+                  <Tick
+                    label="Arbetar även röda dagar"
+                    v={a.red}
+                    set={(red) => change({ red })}
+                  />
+                  {x("yearDays", "Årsarbetstid (dagar)", 1, 366)}
+                </FieldGroup>
+              </details>
+              <h3 className="wide">Avtal och semester</h3>
+              <Text
+                label="Kollektivavtal"
+                v={a.agreement}
+                set={(agreement) => change({ agreement })}
+              />
+              <Select
+                label="Löneavdrag"
+                options={{
+                  calendar: "Kalenderdagar",
+                  hours: "Schemalagda timmar",
+                }}
+                v={a.deduction}
+                set={(deduction) => change({ deduction })}
+              />
+              {x("vacation", "Betalda dagar i planen")}
+              {x("saved", "Sparade semesterdagar")}
+              {x("bonus", "Semestertillägg (% per dag)")}
+              <Tick
+                label="Kvalificerad för föräldralön"
+                v={a.eligible}
+                set={(eligible) => change({ eligible })}
+              />
+              {a.eligible && (
+                <>
+                  <Select
+                    label="Modell för föräldralön"
+                    v={a.model}
+                    set={(model) => change({ model })}
+                    options={{
+                      percent: "Andel av lön",
+                      fixed: "Fast dagbelopp",
+                    }}
+                  />
+                  {x("maxDays", "Antal ersättningsdagar")}
+                  {x(
+                    "supplement",
+                    a.model === "percent"
+                      ? "Under taket (%)"
+                      : "Kronor per dag",
+                  )}
+                  {a.model === "percent" && x("top", "Över taket (%)")}
+                </>
+              )}
+              <p className="wide">
+                Avtalets namn används som anteckning. Ange de faktiska villkoren
+                ovan. Föräldralön beräknas per uttagen sjukpenningdag.
+              </p>
+            </>
+          )}
+        </FieldGroup>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="actions">
+          <Button type="button" variant="outline" onClick={close}>
+            Avbryt
+          </Button>
+          <Button disabled={!!error} type="submit">
+            Spara uppgifter
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+function validate(p: Plan) {
+  if (
+    p.parents.some((a) =>
+      Object.entries(a).some(
+        ([k, v]) =>
+          typeof v === "number" &&
+          (!Number.isFinite(v) || (k !== "taxAdjust" && v < 0)),
+      ),
+    ) ||
+    [
+      p.expenses,
+      p.min,
+      p.savings,
+      p.extra,
+      p.forecast,
+      p.notice,
+      p.queue,
+      p.childAmount,
+    ].some((n) => n < 0) ||
+    p.forecast === 0
+  )
+    return "Kontrollera att alla belopp och antal är giltiga.";
+  if (
+    !p.start ||
+    !p.until ||
+    !p.due ||
+    !p.school ||
+    p.until < p.start ||
+    diff(p.start, p.until) > 4750 ||
+    p.start < "2024-01-01"
+  )
+    return "Ange en giltig planperiod från 2024 på högst 13 år och fyll i familjens datum.";
+  if (p.school <= birth(p) || (p.home && p.home < birth(p)))
+    return "Kontrollera födelsedatum, hemkomst och förskolestart.";
+  if (
+    p.parents.some(
+      (a) =>
+        !a.name.trim() ||
+        !a.hours.some((h) => h > 0) ||
+        !a.anchor ||
+        a.yearDays <= 0 ||
+        a.hours.some((h) => h < 0 || h > 24) ||
+        a.work <= 0 ||
+        a.work > 100,
+    )
+  )
+    return "Kontrollera namn, tjänstgöringsgrad och schema för båda föräldrarna.";
+}
+export function Editor({
+  p,
+  save,
+  close,
+  original,
+  b,
+}: { original?: Block; b: Block } & Props) {
+  const [v, set] = useState(b);
+  const edit = (patch: Partial<Block>) => set({ ...v, ...patch });
+  const valid = v.from >= p.start && v.to <= p.until && v.from <= v.to;
+  const rest = p.blocks.filter((t) => t !== original);
+  const next = {
+    ...p,
+    blocks:
+      v.kind === "double"
+        ? insert(insert(rest, v), { ...v, who: 1 - v.who })
+        : insert(rest, v),
+  };
+  const r = valid ? calculate(next) : undefined;
+  const paid =
+    !["vacation", "birth", "free"].includes(v.kind) &&
+    (v.kind !== "work" || v.part < 1);
+  const warning = r?.warnings.find((w) => w.severity === "Ogiltig");
+  return (
+    <Modal
+      title={original ? "Ändra period" : "Lägg till period"}
+      desc="Perioden ersätter tidigare planering på dessa datum. Övrig tid räknas som ordinarie arbete."
+      close={close}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) save(next);
+        }}
+      >
+        <FieldGroup className="formgrid">
+          <Select
+            label="Förälder"
+            options={
+              v.kind === "double"
+                ? { [v.who]: "Båda föräldrarna" }
+                : Object.fromEntries(p.parents.map((a, i) => [i, a.name]))
+            }
+            v={String(v.who)}
+            set={(who) => edit({ who: +who })}
+          />
+          <Select
+            label="Aktivitet"
+            v={v.kind}
+            options={kinds}
+            set={(kind) =>
+              edit({
+                kind: kind as Block["kind"],
+                part: 1,
+                who: kind === "birth" ? 1 : v.who,
+                level: ["work", "birth", "vacation", "free"].includes(kind)
+                  ? "none"
+                  : "high",
+                days: kind === "birth" ? "schedule" : "week",
+              })
+            }
+          />
+          <Text
+            type="date"
+            label="Från och med"
+            required
+            v={v.from}
+            min={p.start}
+            max={p.until}
+            set={(from) => edit({ from })}
+          />
+          <Text
+            type="date"
+            label="Till och med"
+            required
+            v={v.to}
+            min={p.start}
+            max={p.until}
+            set={(to) => edit({ to })}
+          />
+          {v.kind !== "vacation" && (
+            <Select
+              label={
+                v.kind === "work"
+                  ? "Arbete av ordinarie tid"
+                  : "Ledighet av ordinarie tid"
+              }
+              options={Object.fromEntries(
+                [1, 0.75, 0.5, 0.25, v.kind === "work" ? 0.875 : 0.125].map(
+                  (f) => [String(f), f * 100 + " %"],
+                ),
+              )}
+              v={String(v.part)}
+              set={(part) =>
+                edit({
+                  part: +part,
+                  ...(v.kind === "work" && +part === 1
+                    ? { level: "none" }
+                    : {}),
+                })
+              }
+            />
+          )}
+          {paid && (
+            <>
+              <Select
+                label="Ersättning för ledig tid"
+                options={{
+                  high: "Sjukpenningnivå",
+                  low: "Lägstanivå",
+                  ...(v.kind !== "double" ? { none: "Utan ersättning" } : {}),
+                }}
+                v={v.level}
+                set={(level) => edit({ level: level as Block["level"] })}
+              />
+              {v.level !== "none" && (
+                <Select
+                  label="Uttagsdagar"
+                  v={v.days}
+                  options={{
+                    schedule: "Schemalagda arbetsdagar",
+                    week: "Måndag – fredag",
+                    few: "Måndag – onsdag",
+                    four: "Måndag – torsdag",
+                    all: "Alla dagar",
+                  }}
+                  set={(days) => edit({ days: days as Block["days"] })}
+                />
+              )}
+            </>
+          )}
+          <Tick
+            label="Lås vid optimering"
+            v={v.locked}
+            set={(locked) => edit({ locked })}
+          />
+        </FieldGroup>
+        {v.kind === "double" && (
+          <p>
+            Båda föräldrarnas perioder ersätts. Vid senare ändringar redigeras
+            varje förälder separat.
+          </p>
+        )}
+        {r ? (
+          <div className="preview">
+            Uppskattat netto {kr(r.avg)}/mån · {r.left} dagar kvar
+          </div>
+        ) : (
+          <p>Kontrollera att datumen ligger inom planen.</p>
+        )}
+        {warning && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {warning.title}. {warning.action}
+            </AlertDescription>
+          </Alert>
+        )}
+        <div className="actions">
+          {original && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => save({ ...p, blocks: rest })}
+            >
+              <Trash2 />
+              Ta bort
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={close}>
+            Avbryt
+          </Button>
+          <Button type="submit" disabled={!valid}>
+            {v.locked && <LockKeyhole />}Spara period
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
