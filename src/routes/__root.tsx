@@ -2,6 +2,7 @@ import {
   HeadContent,
   ClientOnly,
   Scripts,
+  ScriptOnce,
   createRootRoute,
 } from "@tanstack/react-router";
 import { themeScript, themeStyle } from "../theme";
@@ -12,13 +13,14 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Famna – Föräldraledighetsplanerare" },
+      { name: "build-time", content: __BUILD_TIME__ },
     ],
     links: [{ rel: "icon", href: "/favicon.svg" }],
   }),
   shellComponent: ({ children }) => (
     <html lang="sv" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ScriptOnce>{themeScript}</ScriptOnce>
         <style>{themeStyle}</style>
         <link rel="stylesheet" href={css} />
         <HeadContent />
