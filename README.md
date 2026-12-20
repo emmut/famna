@@ -1,6 +1,10 @@
 # Famna
 
-En svensk föräldraledighetsplanerare för två anställda vårdnadshavare. Grundplanen är ett räkneexempel. Börja under **Grunduppgifter**. Fyll i datumen, välj vid behov **Börja med tom tidslinje** och kontrollera båda föräldrarnas villkor. Ändringar sparas under `famna.plans.v1` i webbläsarens localStorage. Rensa webbplatsdata för att ta bort alla lokala uppgifter. Export innehåller känsliga uppgifter i klartext.
+En svensk föräldraledighetsplanerare. Öppna **Ny plan**, ange namn och välj en eller två vårdnadshavare. Lägg till fler vuxna med **Lägg till person**. Varje person får en egen tidslinje och du väljer vilka som delar ekonomi. Klicka på namnet i tidslinjen för att ändra namn, lön och arbetsvillkor. **Duplicera** behåller alla uppgifter och perioder.
+
+Under **Grunduppgifter → Dagar** kan du fördela barnets 480 dagar. Fler deltagare börjar med noll dagar. Ange överföringar per givare och ersättningsnivå. Överlåtelse till andra närstående gäller från juli 2024, totalt högst 45 dagar per vårdnadshavare vid gemensam vårdnad och 90 vid ensam vårdnad. Bekräfta behörighet och genomför överföringen hos Försäkringskassan. Optimeringen provar även turer för mottagare i slutet av planperioden. Lås egna perioder för andra upplägg.
+
+Ändringar sparas under `famna.plans.v1` i webbläsarens localStorage. Rensa webbplatsdata för att ta bort alla lokala uppgifter. Export innehåller känsliga uppgifter i klartext.
 
 ## Utveckling
 
@@ -72,10 +76,11 @@ Använd `pnpm run deploy` eftersom `pnpm deploy` är ett separat inbyggt kommand
 
 ## Avgränsningar och källor
 
-Personliga belopp är uppskattade. Ingen integration läser myndighetsbeslut eller tolkar kollektivavtal automatiskt. Första föräldern antas vara den födande. Ett barn planeras i taget. Övriga barn påverkar bidraget. Modellen inkluderar inte flerbarnsfödsel, ensam vårdnad, överföring till utomstående eller internationella försäkringsfall. Kontrollera särskilt skift, korta ledighetsperioder, semesterintjäning, SGI vid del av vecka och kvarvarande individkvoter efter fyra år. Samtidiga deluttag antas avse samma tid. Löneavtal, semesterdagar och schema anges för hela planperioden. Extra semesterdagar vid nytt intjänandeår läggs inte till automatiskt.
+Personliga belopp är uppskattade. Ingen integration läser myndighetsbeslut eller tolkar kollektivavtal automatiskt. Välj den som föder barnet under Familj. Äldre sparade planer behåller sin tidigare ordning med den första personen som födande. Ett barn planeras i taget. Övriga barn påverkar bidraget. Modellen inkluderar inte flerbarnsfödsel, ändrad vårdnad under perioden eller internationella försäkringsfall. Kontrollera särskilt skift, korta ledighetsperioder, semesterintjäning, SGI vid del av vecka och kvarvarande individkvoter efter fyra år. Samtidiga deluttag antas avse samma tid. Löneavtal, semesterdagar och schema anges för hela planperioden. Extra semesterdagar vid nytt intjänandeår läggs inte till automatiskt.
 
 Skatt är en justerbar procentmodell på lön respektive ersättning, utan individuella skattetabeller, statlig skatt eller fullständig avdragsberäkning. Underlag för 290 kommuner är SCB:s total för 2027 och förändring från 2026. Före 2026 används 2026 års skattesats och efter 2027 den senaste satsen. Nivåer från 2027 visas som prognoser. Från 2028 är prisbasbeloppet en redigerbar prognos. Uppgifter och länkar kontrollerades den 20 december 2026. Kontrollera alltid senare beslut och gällande regler.
 
+- [Försäkringskassan om överföringar](https://www.forsakringskassan.se/privatperson/familj-och-barn/foraldrapenning/fora-over-eller-ta-tillbaka-dagar-med-foraldrapenning)
 - [Försäkringskassan om föräldrapenning](https://www.forsakringskassan.se/privatperson/familj-och-barn/foraldrapenning)
 - [Försäkringskassans jämförelseverktyg](https://www.forsakringskassan.se/privatperson/familj-och-barn/rakna-pa-foraldrapenning)
 - [SGI](https://www.forsakringskassan.se/privatperson/sjukpenninggrundande-inkomst-sgi)

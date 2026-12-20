@@ -1,5 +1,13 @@
 import { plus, shift, weekday, monday } from "./dates";
-import { birth, hours, fraction, type Plan, type Block } from "./model";
+import {
+  quotas,
+  sum,
+  birth,
+  hours,
+  fraction,
+  type Plan,
+  type Block,
+} from "./model";
 const fk = "https://www.forsakringskassan.se/privatperson/",
   family = fk + "familj-och-barn/",
   law =
@@ -8,6 +16,9 @@ export const sources = {
   Försäkringskassan: family + "foraldrapenning",
   "Räkna på föräldrapenning": family + "rakna-pa-foraldrapenning",
   SGI: fk + "sjukpenninggrundande-inkomst-sgi",
+  "Överföring av dagar":
+    family +
+    "foraldrapenning/fora-over-eller-ta-tillbaka-dagar-med-foraldrapenning",
   Dubbeldagar:
     family + "foraldrapenning/foraldralediga-tillsammans-dubbeldagar",
   "10-dagar": family + "10-dagar-efter-fodsel-eller-adoption",
@@ -113,16 +124,15 @@ export function check(p: Plan, days: Day[]) {
     low = p.parents.map((a) => a.usedLow),
     doubles = p.priorDouble,
     ten = p.priorBirth;
-  const highQuota = [195 + p.transfer, 195 - p.transfer],
-    lowQuota = [45 + p.lowTransfer, 45 - p.lowTransfer];
-  const doubHigh = [0, 0],
-    vac = [0, 0],
+  const { highQuota, lowQuota, toOthers } = quotas(p);
+  const doubHigh = p.parents.map(() => 0),
+    vac = p.parents.map(() => 0),
     absence = p.parents.map((a) => a.priorAbsence),
-    periods = [new Map<string, number>(), new Map<string, number>()];
-  const weeks = [
-    new Map<string, { paid: number; required: number; count: number }>(),
-    new Map<string, { paid: number; required: number; count: number }>(),
-  ];
+    periods = p.parents.map(() => new Map<string, number>()),
+    weeks = p.parents.map(
+      () =>
+        new Map<string, { paid: number; required: number; count: number }>(),
+    );
   let expired = 0;
   if (p.start < "2024")
     add(
@@ -139,12 +149,32 @@ export function check(p: Plan, days: Day[]) {
       "Kontrollera prisbasbelopp och skattesatser igen inför varje nytt år.",
       "SCB, prisbasbelopp",
     );
-  if (Math.abs(p.transfer) > 105 || Math.abs(p.lowTransfer) > 45)
+  const limit = 90 / p.guardians;
+  toOthers.forEach((n, j) => {
+    if (n > limit)
+      add(
+        "Ogiltig",
+        p.start,
+        p.parents[j].name + " · För många dagar till närstående",
+        `Fördela högst ${limit} dagar från denna vårdnadshavare till andra än föräldrar, totalt för alla mottagare.`,
+        "Överföring av dagar",
+      );
+  });
+  if (
+    p.parents.some((a, i) =>
+      i < p.guardians
+        ? highQuota[i] < 90 || lowQuota[i] < 0
+        : a.grants.some((g) => g.high < 0 || g.low < 0),
+    ) ||
+    Math.abs(p.transfer) > 105 ||
+    Math.abs(p.lowTransfer) > 45
+  )
     add(
       "Ogiltig",
       p.start,
       "För stor överföring",
-      "Låt varje förälder behålla minst 90 dagar på sjukpenningnivå.",
+      "Reservera 90 sjukpenningdagar per vårdnadshavare och kontrollera saldot på båda nivåerna.",
+      "Överföring av dagar",
     );
   if (p.gradeEnd && p.gradeEnd < twelve && p.gradeEnd < dob)
     add(
@@ -170,10 +200,10 @@ export function check(p: Plan, days: Day[]) {
   let capped = false;
   for (const [idx, { d, entries }] of days.entries()) {
     const v = rule(d);
-    const totalHigh = high[0] + high[1];
+    const totalHigh = sum(high);
     if (!capped && d >= four) {
       capped = true;
-      expired = Math.max(0, 480 - totalHigh - low[0] - low[1] - 96);
+      expired = Math.max(0, 480 - totalHigh - sum(low) - 96);
       if (expired)
         add(
           "Risk",
@@ -182,17 +212,19 @@ export function check(p: Plan, days: Day[]) {
           "Planera fler uttag före fyraårsdagen. Kontrollera fördelningen av de 96 sparade dagarna på Mina sidor.",
         );
     }
-    const both = entries.every((e) => e.fp > 0);
+    const claims = entries.filter((e) => e.fp > 0),
+      both = claims.length >= 2;
     if (both || entries.some((e) => e.b.kind === "double" && e.fp)) {
       if (
-        !entries.every((e) => e.b.kind === "double") ||
-        entries[0].fp !== entries[1].fp
+        claims.length !== 2 ||
+        !claims.every((e) => e.b.kind === "double") ||
+        claims[0].fp !== claims[1].fp
       )
         add(
           "Ogiltig",
           d,
           "Samtidiga uttag utan matchande dubbeldagar",
-          "Välj dubbeldagar med samma omfattning för båda.",
+          "Välj dubbeldagar med samma omfattning för exakt två personer.",
           "Dubbeldagar",
         );
       doubles += Math.max(...entries.map((e) => e.fp));
@@ -219,7 +251,20 @@ export function check(p: Plan, days: Day[]) {
         );
       if (t) {
         ten += t;
-        if (i === 0 || d < dob || d > plus(p.home || dob, 60) || ten > 10)
+        if (p.birthing === -1 || i >= p.guardians)
+          add(
+            "Risk",
+            d,
+            label + "Kontrollera rätten till 10-dagar",
+            "Stäm av med Försäkringskassan vem som kan få ersättning vid födseln.",
+            "10-dagar",
+          );
+        if (
+          i === p.birthing ||
+          d < dob ||
+          d > plus(p.home || dob, 60) ||
+          ten > 10
+        )
           red(
             "Fel uttag av 10-dagar",
             "Planera högst tio arbetsdagar för den andra föräldern från födseln till 60 dagar efter hemkomsten.",
@@ -227,7 +272,13 @@ export function check(p: Plan, days: Day[]) {
           );
       }
       if (fp) {
-        if (d < dob && (i === 1 || d < plus(p.due, -60)))
+        if (i >= p.guardians && a.other && d < "2024-07-01")
+          red(
+            "För tidig överlåtelse",
+            "Välj datum från 1 juli 2024 för överlåtelse till en närstående.",
+            "Överföring av dagar",
+          );
+        if (d < dob && (i !== p.birthing || d < plus(p.due, -60)))
           red(
             "För tidigt uttag",
             "Flytta perioden till födseln eller inom 60 dagar före beräknad födsel för den gravida.",
@@ -270,7 +321,7 @@ export function check(p: Plan, days: Day[]) {
             "Dagarna räcker inte",
             "För över tillgängliga dagar, byt nivå eller minska uttaget.",
           );
-        if (doubHigh[i] > highQuota[i] - 90)
+        if (i < p.guardians && doubHigh[i] > highQuota[i] - 90)
           red(
             "Reserverade dagar används tillsammans",
             "Minska dubbeldagar eller ändra överföringen.",
@@ -344,7 +395,7 @@ export function check(p: Plan, days: Day[]) {
         weeks[i].set(key, w);
       }
     }
-    if (expired + high[0] + high[1] + low[0] + low[1] > 480)
+    if (expired + sum(high) + sum(low) > 480)
       add(
         "Ogiltig",
         d,
@@ -359,7 +410,7 @@ export function check(p: Plan, days: Day[]) {
       add(
         "Risk",
         d,
-        "Båda arbetar före förskolestart",
+        "Alla arbetar före förskolestart",
         "Planera vem som tar hand om barnet eller ordna annan omsorg.",
       );
   }
@@ -386,6 +437,6 @@ export function check(p: Plan, days: Day[]) {
     vac,
     absence,
     expired,
-    left: 480 - high[0] - high[1] - low[0] - low[1] - expired,
+    left: 480 - sum(high) - sum(low) - expired,
   };
 }

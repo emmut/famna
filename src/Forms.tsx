@@ -1,3 +1,4 @@
+import { Family } from "./Family";
 import { useState } from "react";
 import { LockKeyhole, Trash2 } from "lucide-react";
 import { FieldGroup } from "./components/ui/field";
@@ -7,6 +8,7 @@ import { Modal, Text, Num, Tick, Select, Segments, kr } from "./shared";
 import { calculate, municipalities, taxRate } from "./domain/calculate";
 import {
   birth,
+  quotas,
   insert,
   kinds,
   type Plan,
@@ -15,9 +17,14 @@ import {
 } from "./domain/model";
 import { diff } from "./domain/dates";
 type Props = { p: Plan; save: (p: Plan) => void; close: () => void };
-export function Settings({ p, save, close }: Props) {
+export function Settings({
+  p,
+  save,
+  close,
+  startTab,
+}: Props & { startTab: number }) {
   const [draft, set] = useState(() => structuredClone(p)),
-    [tab, T] = useState(0);
+    [tab, T] = useState(startTab);
   const edit = (patch: Partial<Plan>) => set({ ...draft, ...patch });
   const i = tab - 1,
     a = draft.parents[i];
@@ -64,26 +71,44 @@ export function Settings({ p, save, close }: Props) {
     />
   );
   const error = validate(draft);
+  const tabs = [
+    "Familj",
+    ...draft.parents.map((a, i) => a.name || "Person " + (i + 1)),
+    "Dagar",
+  ];
+  const { highQuota, lowQuota } = quotas(draft);
   const [reset, R] = useState(false);
   return (
     <Modal
       title="Grunduppgifter"
-      desc="Första gången visas ett exempel. Fyll i era uppgifter och kontrollera planperioden. Allt sparas i den här webbläsaren."
+      desc="Välj ett namn för lön och arbetstid. Under Dagar kan du fördela föräldrapenning. Allt sparas i den här webbläsaren."
       close={close}
     >
-      <Segments
-        options={["Familj", p.parents[0].name, p.parents[1].name, "Dagar"]}
-        label="Uppgifter för"
-        value={tab}
-        set={T}
-      />
+      {tabs.length > 4 || tabs.some((t) => t.length > 10) ? (
+        <Select
+          label="Uppgifter för"
+          v={String(tab)}
+          set={(v) => T(+v)}
+          options={Object.fromEntries(tabs.map((t, i) => [i, t]))}
+        />
+      ) : (
+        <Segments options={tabs} label="Uppgifter för" value={tab} set={T} />
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (!error)
             save({
               ...draft,
-              name: draft.name === "Exempelplan" ? "Grundplan" : draft.name,
+              example: false,
+              parents: draft.parents.map((a) => ({
+                ...a,
+                name: a.name.trim(),
+              })),
+              name:
+                draft.example && draft.name === "Exempelplan"
+                  ? "Grundplan"
+                  : draft.name,
               blocks: reset ? [] : draft.blocks,
               done: reset ? [] : draft.done,
             });
@@ -92,6 +117,7 @@ export function Settings({ p, save, close }: Props) {
         <FieldGroup key={tab} className="formgrid">
           {tab === 0 ? (
             <>
+              <Family p={draft} set={set} />
               {d("due", "Beräknad födsel")}
               {d("born", "Faktisk födsel", false)}
               {d("home", "Hem från BB", false)}
@@ -125,16 +151,24 @@ export function Settings({ p, save, close }: Props) {
                 </FieldGroup>
               </details>
             </>
-          ) : tab === 3 ? (
+          ) : tab === draft.parents.length + 1 ? (
             <>
               <p className="wide">
-                Utgångspunkt för ett barn med två vårdnadshavare är 195 dagar på
-                sjukpenningnivå och 45 på lägstanivå var. Ange uttag före
-                planens start, inklusive dubbeldagar i respektive nivå.
+                Barnets 390 dagar på sjukpenningnivå och 90 på lägstanivå
+                tilldelas{" "}
+                {draft.guardians === 1
+                  ? "vårdnadshavaren"
+                  : "vårdnadshavarna med hälften var"}
+                . Ange uttag före planens start, inklusive dubbeldagar i
+                respektive nivå.
               </p>
               {draft.parents.map((parent, j) => (
                 <div key={j} className="wide">
                   <h3>{parent.name}</h3>
+                  <p>
+                    Tilldelat efter överföring · {highQuota[j]} sjukpenningdagar
+                    och {lowQuota[j]} på lägstanivå
+                  </p>
                   <FieldGroup className="formgrid">
                     {(["usedHigh", "usedLow", "priorAbsence"] as const).map(
                       (k, l) => (
@@ -165,14 +199,71 @@ export function Settings({ p, save, close }: Props) {
               ))}
               {n("priorDouble", "Tidigare dubbeldagar", 0, 60, 0.125)}
               {n("priorBirth", "Använda 10-dagar", 0, 10, 0.125)}
-              <h3 className="wide">Överför dagar</h3>
-              <p className="wide">
-                Positivt antal överförs till {draft.parents[0].name}, negativt
-                till {draft.parents[1].name}. 90 dagar är reserverade per
-                person. Gör själva överföringen på Mina sidor.
-              </p>
-              {n("transfer", "Sjukpenningnivå", -105, 105, 0.125)}
-              {n("lowTransfer", "Lägstanivå", -45, 45, 0.125)}
+              {draft.parents.length > 1 && (
+                <>
+                  <h3 className="wide">Överför dagar</h3>
+                  <p className="wide">
+                    Varje vårdnadshavare har 90 reserverade sjukpenningdagar.
+                    Till andra närstående kan varje vårdnadshavare överlåta
+                    totalt {90 / draft.guardians} dagar. Gör överföringen på
+                    Mina sidor.
+                  </p>
+                  {draft.guardians === 2 && (
+                    <>
+                      <p className="wide">
+                        Positivt antal överförs till {draft.parents[0].name},
+                        negativt till {draft.parents[1].name}.
+                      </p>
+                      {n("transfer", "Sjukpenningnivå", -105, 105, 0.125)}
+                      {n("lowTransfer", "Lägstanivå", -45, 45, 0.125)}
+                    </>
+                  )}
+                  {draft.parents.map(
+                    (a, j) =>
+                      j >= draft.guardians &&
+                      draft.parents
+                        .slice(0, draft.guardians)
+                        .map((donor, k) => (
+                          <div key={j + "-" + k} className="wide">
+                            <h3>
+                              Från {donor.name} till {a.name}
+                            </h3>
+                            <FieldGroup className="formgrid">
+                              {(["high", "low"] as const).map((level) => (
+                                <Num
+                                  key={level}
+                                  label={
+                                    level === "high"
+                                      ? "Sjukpenningnivå"
+                                      : "Lägstanivå"
+                                  }
+                                  v={a.grants[k][level]}
+                                  step={0.125}
+                                  set={(v) =>
+                                    edit({
+                                      parents: draft.parents.map((parent, n) =>
+                                        n === j
+                                          ? {
+                                              ...parent,
+                                              grants: parent.grants.map(
+                                                (g, t) =>
+                                                  t === k
+                                                    ? { ...g, [level]: v }
+                                                    : g,
+                                              ),
+                                            }
+                                          : parent,
+                                      ),
+                                    })
+                                  }
+                                />
+                              ))}
+                            </FieldGroup>
+                          </div>
+                        )),
+                  )}
+                </>
+              )}
             </>
           ) : (
             <>
@@ -343,6 +434,8 @@ export function Settings({ p, save, close }: Props) {
   );
 }
 function validate(p: Plan) {
+  if (!p.parents.some((a) => a.household))
+    return "Välj minst en person för hushållets ekonomi under Familj.";
   if (
     p.parents.some((a) =>
       Object.entries(a).some(
@@ -388,7 +481,7 @@ function validate(p: Plan) {
         a.work > 100,
     )
   )
-    return "Kontrollera namn, tjänstgöringsgrad och schema för båda föräldrarna.";
+    return "Kontrollera namn, tjänstgöringsgrad och schema för alla personer.";
 }
 export function Editor({
   p,
@@ -398,14 +491,35 @@ export function Editor({
   b,
 }: { original?: Block; b: Block } & Props) {
   const [v, set] = useState(b);
-  const edit = (patch: Partial<Block>) => set({ ...v, ...patch });
+  const pair =
+    b.kind === "double"
+      ? p.blocks.find(
+          (t) =>
+            t.who !== b.who &&
+            t.kind === "double" &&
+            t.from <= b.from &&
+            t.to >= b.to,
+        )
+      : undefined;
+  const [partner, pick] = useState(pair?.who ?? (b.who === 0 ? 1 : 0));
+  const options = Object.fromEntries(
+    Object.entries(kinds).filter(
+      ([k]) =>
+        p.parents.length > 1 ||
+        (k !== "double" && (k !== "birth" || p.birthing !== 0)),
+    ),
+  );
+  const edit = (patch: Partial<Block>) => {
+    if (patch.who === partner) pick(v.who);
+    set({ ...v, ...patch });
+  };
   const valid = v.from >= p.start && v.to <= p.until && v.from <= v.to;
   const rest = p.blocks.filter((t) => t !== original);
   const next = {
     ...p,
     blocks:
       v.kind === "double"
-        ? insert(insert(rest, v), { ...v, who: 1 - v.who })
+        ? insert(insert(rest, v), { ...v, who: partner })
         : insert(rest, v),
   };
   const r = valid ? calculate(next) : undefined;
@@ -427,24 +541,27 @@ export function Editor({
       >
         <FieldGroup className="formgrid">
           <Select
-            label="Förälder"
-            options={
-              v.kind === "double"
-                ? { [v.who]: "Båda föräldrarna" }
-                : Object.fromEntries(p.parents.map((a, i) => [i, a.name]))
-            }
+            label="Person"
+            options={Object.fromEntries(p.parents.map((a, i) => [i, a.name]))}
             v={String(v.who)}
-            set={(who) => edit({ who: +who })}
+            set={(who) => {
+              edit({ who: +who });
+            }}
           />
           <Select
             label="Aktivitet"
             v={v.kind}
-            options={kinds}
+            options={options}
             set={(kind) =>
               edit({
                 kind: kind as Block["kind"],
                 part: 1,
-                who: kind === "birth" ? 1 : v.who,
+                who:
+                  kind === "birth" && v.who === p.birthing
+                    ? v.who === 0
+                      ? 1
+                      : 0
+                    : v.who,
                 level: ["work", "birth", "vacation", "free"].includes(kind)
                   ? "none"
                   : "high",
@@ -452,6 +569,16 @@ export function Editor({
               })
             }
           />
+          {v.kind === "double" && (
+            <Select
+              label="Dubbeldagar med"
+              options={Object.fromEntries(
+                p.parents.flatMap((a, i) => (i === v.who ? [] : [[i, a.name]])),
+              )}
+              v={String(partner)}
+              set={(v) => pick(+v)}
+            />
+          )}
           <Text
             type="date"
             label="Från och med"
@@ -529,8 +656,8 @@ export function Editor({
         </FieldGroup>
         {v.kind === "double" && (
           <p>
-            Båda föräldrarnas perioder ersätts. Vid senare ändringar redigeras
-            varje förälder separat.
+            De två valda personernas perioder ersätts. Vid borttagning behöver
+            du ta bort perioden för var och en.
           </p>
         )}
         {r ? (

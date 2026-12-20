@@ -8,7 +8,7 @@
     "build": "vite build && node -e \"require('node:fs').copyFileSync('dist/client/_shell.html','dist/client/index.html')\"",
     "test": "node --import tsx tests/engine.test.ts",
     "check": "tsc --noEmit",
-    "test:browser": "node tests/agent.mjs && node tests/smoke.mjs && node tests/theme.mjs",
+    "test:browser": "node tests/agent.mjs && node tests/smoke.mjs && node tests/theme.mjs && node tests/family.mjs",
     "preview": "pnpm run build && wrangler dev --local",
     "deploy": "pnpm run build && wrangler deploy",
     "cf:types": "wrangler types"

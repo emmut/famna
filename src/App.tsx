@@ -27,6 +27,7 @@ import { FieldGroup } from "./components/ui/field";
 import { Modal, Text, Tick, SourceLink, kr } from "./shared";
 import {
   initial,
+  upgrade,
   kinds,
   timeline,
   type Plan,
@@ -37,6 +38,7 @@ import { format } from "./domain/dates";
 import { sources, versions, type Source } from "./domain/rules";
 import { ThemeMenu } from "./ThemeMenu";
 import { Timeline } from "./Timeline";
+import { NewPlan } from "./Family";
 import { Settings, Editor } from "./Forms";
 import { Metrics, Chart, Split, Review, Finance, Balances } from "./Overview";
 import { Compare } from "./Compare";
@@ -47,7 +49,10 @@ function restore() {
   try {
     const state = JSON.parse(localStorage.getItem(key) || "null");
     if (state?.plans?.[state.current])
-      return state as { plans: Plan[]; current: number };
+      return {
+        plans: (state.plans as Plan[]).map(upgrade),
+        current: Number(state.current),
+      };
   } catch {}
   return { plans: [initial], current: 0 };
 }
@@ -57,10 +62,15 @@ export function App() {
     p = plans[current],
     r = useMemo(() => calculate(p), [p]);
   const [page, P] = useState(0),
+    [settingsTab, setTab] = useState(0),
     [modal, M] = useState(""),
     [edit, E] = useState<{ b: Block; o?: Block }>(),
     [stored, S] = useState(true);
   const close = () => M("");
+  const settings = (i = 0) => {
+    setTab(i);
+    M("settings");
+  };
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(state));
@@ -101,7 +111,7 @@ export function App() {
     const data = csv
       ? "\ufeff" +
         [
-          ["Förälder", "Från", "Till", "Aktivitet", "Andel", "Nivå", "Uttag"],
+          ["Person", "Från", "Till", "Aktivitet", "Andel", "Nivå", "Uttag"],
           ...p.parents.flatMap((a, i) =>
             timeline(p, i).map((b) => [
               a.name,
@@ -204,7 +214,7 @@ export function App() {
             })}
           </nav>
           <div className="config">
-            <Button variant="ghost" onClick={() => M("settings")}>
+            <Button variant="ghost" onClick={() => settings()}>
               <SlidersHorizontal data-icon="inline-start" />
               Grunduppgifter
             </Button>
@@ -231,6 +241,10 @@ export function App() {
             </Button>
           </div>
           <div className="primaryactions">
+            <Button variant="outline" onClick={() => M("new")}>
+              <Plus />
+              Ny plan
+            </Button>
             <Button variant="outline" onClick={() => M("export")}>
               <Download data-icon="inline-start" />
               Exportera
@@ -265,6 +279,7 @@ export function App() {
           <>
             <Metrics p={p} r={r} />
             <Timeline
+              openPerson={(i) => settings(i + 1)}
               key={current + p.start + p.until}
               p={p}
               edit={(b, o) => {
@@ -279,7 +294,9 @@ export function App() {
             <Review p={p} r={r} />
           </>
         )}
-        {page === 1 && <Finance key={current + p.start} p={p} r={r} />}
+        {page === 1 && (
+          <Finance key={current + p.start + p.parents.length} p={p} r={r} />
+        )}
         {page === 2 && (
           <Compare
             key={JSON.stringify(p)}
@@ -336,12 +353,16 @@ export function App() {
           </SourceLink>
         </footer>
       </main>
-      {modal === "settings" && <Settings p={p} save={save} close={close} />}
+      {modal === "new" && <NewPlan save={add} close={close} />}
+      {modal === "settings" && (
+        <Settings startTab={settingsTab} p={p} save={save} close={close} />
+      )}
       {modal === "edit" && edit && (
         <Editor p={p} save={save} close={close} b={edit.b} original={edit.o} />
       )}
       {modal === "plans" && (
         <Scenarios
+          create={() => M("new")}
           {...{ plans, current, save, add, choose, close }}
           remove={() => {
             set({ plans: plans.filter((_, i) => i !== current), current: 0 });
@@ -356,7 +377,7 @@ export function App() {
           close={close}
         >
           <Balances p={p} r={r} />
-          <Button onClick={() => M("settings")}>
+          <Button onClick={() => settings(p.parents.length + 1)}>
             Ändra uppgifter och överför dagar
             <ArrowRight />
           </Button>
@@ -400,19 +421,19 @@ export function App() {
       {modal === "help" && (
         <Modal
           title="Kom igång med Famna"
-          desc="Verktyget utgår från två anställda vårdnadshavare och ett barn. Den första föräldern antas föda barnet."
+          desc="Välj Ny plan för att lägga till familjen. Med Duplicera behåller du uppgifter och perioder från en befintlig plan."
           close={close}
         >
           <ol>
             <li>
-              Fyll i Grunduppgifter. Kontrollera exemplet, lönen, SGI och
-              avtalet för var och en.
+              Fyll i Grunduppgifter. Kontrollera lönen, SGI och avtalet för var
+              och en.
             </li>
             <li>
-              Klicka på ett färgat fält för att redigera en period. Klicka på en
-              månad för att zooma in. I vecko- och dagsvyn redigeras bara den
-              valda delen av perioden. Tomma perioder fylls med ordinarie
-              arbete.
+              Klicka på ett namn för att ändra personens uppgifter. Klicka på
+              ett färgat fält för att redigera en period. Klicka på en månad för
+              att zooma in. I vecko- och dagsvyn redigeras bara den valda delen
+              av perioden. Tomma perioder fylls med ordinarie arbete.
             </li>
             <li>
               Lås perioder och välj Optimera plan för att prova alternativ.
@@ -447,13 +468,14 @@ export function App() {
               </div>
             ))}
           </details>
-          <Button onClick={() => M("settings")}>Öppna grunduppgifter</Button>
+          <Button onClick={() => settings()}>Öppna grunduppgifter</Button>
         </Modal>
       )}
     </>
   );
 }
 function Scenarios({
+  create,
   plans,
   current,
   save,
@@ -462,6 +484,7 @@ function Scenarios({
   close,
   remove,
 }: {
+  create: () => void;
   plans: Plan[];
   current: number;
   save: (p: Plan) => void;
@@ -510,12 +533,9 @@ function Scenarios({
           Duplicera
         </Button>
       </div>
-      <Button
-        variant="outline"
-        onClick={() => add({ ...p, name: "Ny plan", blocks: [], done: [] })}
-      >
+      <Button variant="outline" onClick={create}>
         <Plus />
-        Ny plan med samma grunduppgifter
+        Ny plan
       </Button>
       {plans.length > 1 && (
         <Button

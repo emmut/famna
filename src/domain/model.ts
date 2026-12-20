@@ -1,4 +1,4 @@
-import { diff, weekday, holiday, plus, range } from "./dates";
+import { shift, diff, weekday, holiday, plus, range } from "./dates";
 export const kinds = {
   leave: "Föräldraledig",
   work: "Arbete",
@@ -51,6 +51,12 @@ export function insert(blocks: Block[], b: Block) {
 export function person(name: string, salary: number) {
   return {
     name,
+    household: true,
+    other: false,
+    grants: [
+      { high: 0, low: 0 },
+      { high: 0, low: 0 },
+    ],
     salary,
     sgi: salary * 12,
     city: "Stockholm",
@@ -81,6 +87,9 @@ export function person(name: string, salary: number) {
 export type Parent = ReturnType<typeof person>;
 export const initial = {
   name: "Exempelplan",
+  example: true,
+  guardians: 2,
+  birthing: 0,
   due: "2027-01-01",
   born: "",
   gradeEnd: "",
@@ -150,4 +159,75 @@ export function expand(p: Plan, i: number) {
   for (const b of timeline(p, i))
     for (const d of range(b.from, b.to)) map.set(d, b);
   return map;
+}
+
+export function newAdult(name = "", other = false): Parent {
+  return {
+    ...person(name, 0),
+    other,
+    household: !other,
+    agreement: "",
+    eligible: false,
+    saved: 0,
+    vacation: 0,
+  };
+}
+
+export function newPlan(start: string): Plan {
+  const school = shift(start, 16);
+  return {
+    ...initial,
+    name: "Min plan",
+    example: false,
+    parents: [newAdult(), newAdult()],
+    birthing: -1,
+    due: start,
+    start,
+    school,
+    until: plus(school, -1),
+    expenses: 0,
+    savings: 0,
+    min: 0,
+    blocks: [],
+    done: [],
+  };
+}
+
+// Old plans had two guardians and treated the first person as the birth parent.
+export function upgrade(p: Plan): Plan {
+  return {
+    ...initial,
+    ...p,
+    example: p.example ?? p.name === initial.name,
+    parents: p.parents.map((a) => ({ ...person(a.name, a.salary), ...a })),
+  };
+}
+
+export const sum = (values: number[]) => values.reduce((s, n) => s + n, 0);
+export function quotas(p: Plan) {
+  const highQuota = p.parents.map((_, i) =>
+    i < p.guardians ? 390 / p.guardians : 0,
+  );
+  const lowQuota = p.parents.map((_, i) =>
+    i < p.guardians ? 90 / p.guardians : 0,
+  );
+  const toOthers = p.parents.slice(0, p.guardians).map(() => 0);
+  if (p.guardians === 2) {
+    highQuota[0] += p.transfer;
+    highQuota[1] -= p.transfer;
+    lowQuota[0] += p.lowTransfer;
+    lowQuota[1] -= p.lowTransfer;
+  }
+  p.parents.forEach((a, i) => {
+    if (i < p.guardians) return;
+    for (let j = 0; j < p.guardians; j++) {
+      const { high, low } = a.grants[j];
+      highQuota[j] -= high;
+      highQuota[i] += high;
+      lowQuota[j] -= low;
+      lowQuota[i] += low;
+      if (a.other) toOthers[j] += high + low;
+    }
+  });
+  return { highQuota, lowQuota, toOthers };
 }

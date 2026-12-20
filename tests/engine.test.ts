@@ -12,6 +12,9 @@ import {
   block,
   hours,
   initial,
+  newAdult,
+  newPlan,
+  upgrade,
   insert,
   timeline,
   type Plan,
@@ -239,4 +242,113 @@ test("optimering efter gemensam tid håller budget och täcker första året", (
   assert(best.r.together >= 55);
   assert(best.r.continuous >= 365);
   assert(!best.r.below);
+});
+
+test("äldre sparade planer får standardroller och behåller namn, ekonomi och perioder", () => {
+  const legacy = JSON.parse(JSON.stringify(initial));
+  for (const k of ["example", "guardians", "birthing"]) delete legacy[k];
+  legacy.parents[1].name = "Nora";
+  for (const a of legacy.parents)
+    for (const k of ["grants", "other", "household"]) delete a[k];
+  const p = upgrade(legacy);
+  assert.equal(p.parents[1].name, "Nora");
+  assert.deepEqual(p.blocks, initial.blocks);
+  assert.equal(calculate(p).total, calculate(initial).total);
+  assert.deepEqual(upgrade(p), p);
+});
+test("ny plan och ensam vårdnad utan dubblerade dagar eller bidrag", () => {
+  const p = newPlan("2026-01-05");
+  assert(
+    p.parents.every((a) => !a.name && !a.salary && !a.saved && !a.agreement),
+  );
+  assert.deepEqual(p.blocks, []);
+  p.parents = [newAdult("Jo")];
+  p.guardians = 1;
+  p.blocks = [block(0, p.start, p.start, "leave")];
+  const r = calculate(p);
+  assert.deepEqual(r.highQuota, [390]);
+  assert.deepEqual(r.lowQuota, [90]);
+  assert.equal(r.series[1].persons[0].child, 1250);
+  assert.equal(r.left, 479);
+  assert.equal(r.together, 0);
+  assert(!r.invalid);
+  const rows = alternatives(p, defaults);
+  assert(rows.length > 1);
+  assert(
+    rows.every(
+      (x) =>
+        Number.isFinite(x.score) && x.plan.blocks.every((b) => b.who === 0),
+    ),
+  );
+  p.parents.push(newAdult("Nilo", true));
+  p.parents[1].grants[0].high = 90;
+  assert(!calculate(p).invalid);
+  p.parents[1].grants[0].low = 1;
+  assert(calculate(p).invalid);
+});
+test("överlåtelser summeras per givare och skapar inga extra dagar", () => {
+  const p = setup("2026-06-01");
+  const a = newAdult("Sam", true),
+    b = newAdult("Kim", true);
+  p.parents.push(a, b);
+  a.grants[0] = { high: 30, low: 10 };
+  b.grants[0].high = 5;
+  a.grants[1].high = 45;
+  let r = calculate(p);
+  assert(!r.invalid);
+  assert.equal(r.left, 479);
+  assert.deepEqual(r.highQuota, [160, 150, 75, 5]);
+  assert.deepEqual(r.lowQuota, [35, 45, 10, 0]);
+  b.grants[0].low = 1;
+  assert(issue(p, "För många dagar till närstående"));
+  b.other = false;
+  assert(!calculate(p).invalid);
+  b.grants[0].high = 76;
+  assert(issue(p, "För stor överföring"));
+});
+test("dubbeldagar till valfritt par, tre samtidiga uttag är ogiltiga", () => {
+  const p = setup("2026-01-05");
+  p.parents.push(newAdult("Amal", true));
+  p.parents[2].grants[0].high = 1;
+  p.blocks = [1, 2].map((i) => block(i, p.start, p.until, "double"));
+  const r = calculate(p);
+  assert(!r.invalid);
+  assert.equal(r.doubles, 1);
+  assert.equal(r.together, 1);
+  assert.equal(r.left, 478);
+  p.blocks.push(block(0, p.start, p.until, "double"));
+  assert(issue(p, "matchande"));
+});
+test("separat ekonomi, överlåtelsegränsen i juli 2024 och vald födande", () => {
+  const p = setup("2024-06-28", "2024-07-01");
+  p.due = p.start;
+  const a = newAdult("Lin", true);
+  p.parents.push(a);
+  a.salary = 31000;
+  a.grants[0].high = 10;
+  p.blocks = [block(2, p.start, p.start, "leave")];
+  assert(issue(p, "För tidig överlåtelse"));
+  p.blocks = [block(2, p.until, p.until, "leave")];
+  const r = calculate(p);
+  assert(!r.invalid);
+  assert.equal(r.series[1].persons[2].child, 0);
+  a.household = true;
+  assert.equal(
+    calculate(p).total - r.total,
+    r.series.reduce((s, m) => s + m.persons[2].net, 0),
+  );
+  p.birthing = 1;
+  p.blocks = [block(0, p.start, p.start, "birth")];
+  assert(!calculate(p).invalid);
+  p.blocks[0].who = 1;
+  assert(calculate(p).invalid);
+});
+test("optimering delar ledigheten med en tredje person inom given tilldelning", () => {
+  const p = newPlan("2026-01-05");
+  p.parents = [newAdult("Kim"), newAdult("Jon"), newAdult("Sol", true)];
+  p.parents[2].grants[0].high = 40;
+  p.until = "2026-04-04";
+  const rows = alternatives(p, { ...defaults, goals: [3] });
+  assert(rows[0].r.leave.every((n) => n > 0));
+  assert(rows.every(({ r }) => !r.invalid && r.high[2] <= 40));
 });

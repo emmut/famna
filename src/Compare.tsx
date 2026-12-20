@@ -22,7 +22,9 @@ function explanation(
     r.continuous + " dagar i följd",
     kr(r.total) + " i netto",
     r.together + " gemensamma dagar",
-    r.leave.map((n) => num(n)).join(" och ") + " lediga dagar",
+    r.leave
+      .map((n, i) => num(n) + " dagar för " + best.plan.parents[i].name)
+      .join(", "),
     kr(r.supplement) + " i föräldralön",
     num(r.left) + " sparade dagar",
     "högst medelpoäng för de sex målen",
@@ -95,7 +97,7 @@ export function Compare({
     };
     w.postMessage({ p, c });
   };
-  const names = p.parents.map((a) => a.name);
+
   const matched = all.filter(
     (plan) => p.start === plan.start && p.until === plan.until,
   );
@@ -132,7 +134,13 @@ export function Compare({
                 <td>{kr(v.avg)}</td>
                 <td>{v.continuous} d</td>
                 <td>{v.together} d</td>
-                <td>{v.leave.map((n) => num(n)).join(" / ")}</td>
+                <td>
+                  {v.leave.map((n, j) => (
+                    <div key={j}>
+                      {plan.parents[j].name} · {num(n)}
+                    </div>
+                  ))}
+                </td>
                 <td>{kr(v.supplement)}</td>
                 <td>{num(v.left)}</td>
                 <td>
@@ -157,9 +165,9 @@ export function Compare({
           </tbody>
         </table>
         <p>
-          ¹ Sammanhängande kalenderdagar. ² Ledighet i hela dagar för{" "}
-          {names.join(" / ")}, inklusive semester. Beloppen är uppskattningar
-          för {format(p.start)} – {format(p.until)}.
+          ¹ Sammanhängande kalenderdagar. ² Ledighet i hela dagar per person,
+          inklusive semester. Beloppen är uppskattningar för {format(p.start)} –{" "}
+          {format(p.until)}.
         </p>
       </div>
     );
@@ -171,7 +179,9 @@ export function Compare({
         <p>
           Välj ett eller flera mål med lika vikt. Vi provar olika byten,
           uttagstakter och gemensamma perioder fram till förskolestart. Planens
-          slutdatum är gränsen för jämförelsen.
+          slutdatum är gränsen för jämförelsen.{" "}
+          {p.parents.length > p.guardians &&
+            "För fler deltagare provar vi också turer i slutet av perioden utifrån överförda dagar. Lås egna perioder för andra upplägg."}
         </p>
         <form
           onChange={() => R(undefined)}
@@ -183,31 +193,35 @@ export function Compare({
           <FieldSet disabled={busy}>
             <FieldLegend>Mål</FieldLegend>
             <FieldGroup className="goalgrid">
-              {goals.map((label, i) => (
-                <Tick
-                  key={i}
-                  label={label}
-                  v={c.goals.includes(i)}
-                  set={(on) => {
-                    R(undefined);
-                    C({
-                      ...c,
-                      goals: on
-                        ? [...c.goals, i]
-                        : c.goals.filter((n) => n !== i),
-                    });
-                  }}
-                />
-              ))}
+              {goals.map((label, i) =>
+                p.parents.length === 1 && [2, 3].includes(i) ? null : (
+                  <Tick
+                    key={i}
+                    label={label}
+                    v={c.goals.includes(i)}
+                    set={(on) => {
+                      R(undefined);
+                      C({
+                        ...c,
+                        goals: on
+                          ? [...c.goals, i]
+                          : c.goals.filter((n) => n !== i),
+                      });
+                    }}
+                  />
+                ),
+              )}
             </FieldGroup>
           </FieldSet>
           <fieldset disabled={busy}>
             <FieldGroup className="goallimits">
-              <Num
-                label="Minst dagar tillsammans"
-                v={c.together}
-                set={(together) => C({ ...c, together })}
-              />
+              {p.parents.length > 1 && (
+                <Num
+                  label="Minst dagar tillsammans"
+                  v={c.together}
+                  set={(together) => C({ ...c, together })}
+                />
+              )}
               <Num
                 label="Minst sparade dagar"
                 v={c.reserve}

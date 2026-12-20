@@ -79,8 +79,8 @@ export function calculate(p: Plan) {
     together = 0,
     continuous = 0,
     covered = true;
-  const leave = [0, 0],
-    suppDays = [0, 0],
+  const leave = p.parents.map(() => 0),
+    suppDays = p.parents.map(() => 0),
     dob = birth(p);
   const byMonth = new Map<string, Day[]>();
   for (const day of days) {
@@ -96,7 +96,7 @@ export function calculate(p: Plan) {
     );
     for (const { d, entries } of rows) {
       if (d >= dob) {
-        if (entries.every((e) => fraction(e.b) === 1)) together++;
+        if (entries.filter((e) => fraction(e.b) === 1).length >= 2) together++;
         if (entries.every((e) => e.h && fraction(e.b) < 1)) covered = false;
         if (covered) continuous++;
       }
@@ -138,17 +138,18 @@ export function calculate(p: Plan) {
       );
     }
     const child = allowance(p.extra + Number(m > month(dob)), p);
-    for (const r of persons) {
+    for (const [i, r] of persons.entries()) {
       r.deduction = Math.min(r.ordinary, Math.round(r.deduction));
       r.benefit = Math.round(r.benefit);
       r.supplement = Math.round(r.supplement);
       r.vacation = Math.round(r.vacation);
       const wage = r.ordinary - r.deduction + r.vacation + r.supplement;
       r.withheld = r.tax(wage, r.benefit);
-      r.child = child / 2;
+      r.child = i < p.guardians ? child / p.guardians : 0;
       r.net = wage + r.benefit - r.withheld + r.child;
     }
-    const net = persons[0].net + persons[1].net,
+    const household = persons.filter((_, i) => p.parents[i].household);
+    const net = household.reduce((s, r) => s + r.net, 0),
       delta = net - p.expenses;
     saved += delta;
     return {
@@ -158,7 +159,7 @@ export function calculate(p: Plan) {
       net,
       delta,
       saved,
-      loss: persons[0].normal + persons[1].normal + child - net,
+      loss: household.reduce((s, r) => s + r.normal + r.child, 0) - net,
     };
   });
   const total = series.reduce((s, r) => s + r.net, 0),
@@ -187,7 +188,12 @@ export function calculate(p: Plan) {
     below,
     invalid: checks.warnings.some((w) => w.severity === "Ogiltig"),
     supplement: series.reduce(
-      (s, r) => s + r.persons[0].supplement + r.persons[1].supplement,
+      (s, r) =>
+        s +
+        r.persons.reduce(
+          (n, a, i) => (p.parents[i].household ? n + a.supplement : n),
+          0,
+        ),
       0,
     ),
   };

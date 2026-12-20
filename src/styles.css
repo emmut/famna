@@ -478,7 +478,12 @@ footer {
   gap: 11px;
   overflow: hidden;
 }
+.identity:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  color: var(--primary);
+}
 .identity strong {
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 630;
   overflow: hidden;
@@ -1360,4 +1365,60 @@ thead th {
 .chartscope {
   margin-top: 16px;
   overflow: auto;
+}
+
+.family,
+.member {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.member {
+  border: 1px solid var(--border);
+  padding: 14px;
+  border-radius: 12px;
+}
+.member-name {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.family [data-slot="native-select-wrapper"],
+.modal [data-slot="native-select-wrapper"] {
+  max-width: 100%;
+}
+.family select,
+.modal select {
+  text-overflow: ellipsis;
+}
+.chartscope {
+  overflow-x: auto;
+}
+.modal [data-slot="tabs-list"],
+.chartscope [data-slot="tabs-list"] {
+  justify-content: flex-start;
+}
+.face.personal > span {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .primaryactions {
+    gap: 6px;
+  }
+  .primaryactions button {
+    padding: 0 6px;
+    gap: 4px;
+    flex: auto;
+  }
+  .primaryactions button svg {
+    width: 15px;
+  }
+}
+@media (max-width: 365px) {
+  .primaryactions button svg {
+    display: none;
+  }
 }

@@ -93,10 +93,12 @@ export function Face({ i }: { i: number }) {
   );
 }
 export function Timeline({
+  openPerson,
   p,
   edit,
 }: {
   p: Plan;
+  openPerson: (i: number) => void;
   edit: (b: Block, o?: Block) => void;
 }) {
   const [zoom, Z] = useState(0),
@@ -224,10 +226,30 @@ export function Timeline({
           </div>
           {p.parents.map((a, i) => (
             <div className="track" key={i}>
-              <div className="identity">
-                <Face i={i} />
+              <button
+                type="button"
+                className="identity"
+                aria-label={"Ändra uppgifter för " + a.name}
+                title={"Ändra uppgifter för " + a.name}
+                onClick={() => openPerson(i)}
+              >
+                {p.example && i < 2 ? (
+                  <Face i={i} />
+                ) : (
+                  <Avatar className="face personal" aria-hidden="true">
+                    <AvatarFallback>
+                      {a.name
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((s) => Array.from(s)[0])
+                        .join("")
+                        .toLocaleUpperCase("sv-SE")}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
                 <strong>{a.name}</strong>
-              </div>
+              </button>
               <div className="lane">
                 <div className="columns">
                   {cols.map((c, j) => (

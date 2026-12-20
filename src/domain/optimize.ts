@@ -1,5 +1,7 @@
 import {
   birth,
+  quotas,
+  sum,
   block,
   insert,
   expand,
@@ -32,14 +34,14 @@ export const defaults: Constraints = {
   protect: true,
 };
 export const balance = (r: Result) =>
-  1 - Math.abs(r.leave[0] - r.leave[1]) / Math.max(1, r.leave[0] + r.leave[1]);
+  1 - (Math.max(...r.leave) - Math.min(...r.leave)) / Math.max(1, sum(r.leave));
 // Only change unlocked single-parent withdrawals after the shared qualifying period.
 function useLowDays(plan: Plan, r: Result) {
-  let over = Math.ceil(r.high[0] + r.high[1] - 390);
+  let over = Math.ceil(sum(r.high) - 390);
   if (over <= 0 || over > 90 || r.left < 0) return plan;
   let blocks = plan.blocks;
-  const room = r.low.map((n) => 45 - n);
-  for (const i of [1, 0]) {
+  const room = r.low.map((n, i) => r.lowQuota[i] - n);
+  for (const i of Array.from(room.keys()).reverse()) {
     const map = expand(plan, i);
     for (const b of [...new Set(map.values())].reverse()) {
       if (b.locked || b.kind !== "leave" || b.level !== "high" || b.part !== 1)
@@ -47,7 +49,7 @@ function useLowDays(plan: Plan, r: Result) {
       let from = "";
       for (
         let d = b.to;
-        d >= b.from && over > 0 && room[i] > 0;
+        d >= b.from && over > 0 && room[i] >= 1;
         d = plus(d, -1)
       ) {
         if (!paid(b, d, hours(plan.parents[i], d))) continue;
@@ -75,19 +77,19 @@ export function alternatives(p: Plan, c: Constraints) {
         plan = adjusted;
         r = calculate(plan);
       }
-      const transfer = Math.min(
-        105,
-        Math.max(
-          -105,
-          Math.max(0, r.high[0] - 195) - Math.max(0, r.high[1] - 195),
-        ),
-      );
-      if (transfer !== plan.transfer) {
-        plan = { ...plan, transfer };
-        r = calculate(plan);
+      if (plan.guardians === 2) {
+        const [a, b] = quotas({ ...plan, transfer: 0 }).highQuota;
+        const transfer = Math.min(
+          b - Math.max(90, r.high[1]),
+          Math.max(0, Math.max(90, r.high[0]) - a),
+        );
+        if (transfer !== plan.transfer) {
+          plan = { ...plan, transfer };
+          r = calculate(plan);
+        }
       }
     }
-    if (r.warnings.some((w) => w.title === "Båda arbetar före förskolestart"))
+    if (r.warnings.some((w) => w.title === "Alla arbetar före förskolestart"))
       return;
     if (
       r.invalid ||
@@ -102,14 +104,17 @@ export function alternatives(p: Plan, c: Constraints) {
         (x) =>
           x.r.total === r.total &&
           x.r.together === r.together &&
-          x.r.left === r.left,
+          x.r.left === r.left &&
+          x.r.leave.every((n, i) => n === r.leave[i]),
       )
     )
       return;
     candidates.push({ plan, r, score: 0 });
   }
   consider({ ...p, name: "Nuvarande plan" }, false);
-  for (const ratio of [0.5, 0.35, 0.65, 0.25, 0.75]) {
+  const two = p.guardians === 2;
+  const { highQuota, lowQuota } = quotas(p);
+  for (const ratio of two ? [0.5, 0.35, 0.65, 0.25, 0.75] : [1]) {
     for (const mode of [
       "week",
       "few",
@@ -124,9 +129,13 @@ export function alternatives(p: Plan, c: Constraints) {
       "overlap",
       "special",
     ]) {
+      if (!two && ["mix", "together", "special", "overlap"].includes(mode))
+        continue;
       let blocks: Block[] = [];
       const end = mode === "long" ? p.until : last;
-      const split = plus(start, Math.floor(duration * ratio));
+      const split = two
+        ? plus(start, Math.floor(duration * ratio))
+        : plus(end, 1);
       const together =
         mode === "together" || mode === "mix"
           ? Math.floor(Math.min(60 - p.priorDouble, duration * 0.25))
@@ -152,8 +161,10 @@ export function alternatives(p: Plan, c: Constraints) {
           : mode === "few" || mode === "four" || mode === "all"
             ? mode
             : "week";
-      add(0, start, plus(split, -1), freq);
-      add(1, split, end, freq);
+      const first = two && p.birthing === 1 ? 1 : 0,
+        second = 1 - first;
+      add(first, start, plus(split, -1), freq);
+      if (two) add(second, split, end, freq);
       if (together > 0)
         for (const i of [0, 1])
           blocks = insert(blocks, {
@@ -167,13 +178,21 @@ export function alternatives(p: Plan, c: Constraints) {
           Math.max(c.together, 45),
         );
         if (n > 0)
-          blocks = insert(blocks, block(1, start, plus(start, n - 1), "free"));
+          blocks = insert(
+            blocks,
+            block(second, start, plus(start, n - 1), "free"),
+          );
       }
-      if (mode === "special" && start === birth(p) && !p.priorBirth) {
+      if (
+        mode === "special" &&
+        p.birthing === first &&
+        start === birth(p) &&
+        !p.priorBirth
+      ) {
         let count = 0;
         for (let d = start; d < split && diff(start, d) <= 60; d = plus(d, 1)) {
-          if (hours(p.parents[1], d) && ++count === 10) {
-            blocks = insert(blocks, block(1, start, d, "birth"));
+          if (hours(p.parents[second], d) && ++count === 10) {
+            blocks = insert(blocks, block(second, start, d, "birth"));
             break;
           }
         }
@@ -181,18 +200,24 @@ export function alternatives(p: Plan, c: Constraints) {
       if (mode === "vacation") {
         const count =
           Math.floor(
-            Math.min(...p.parents.map((a) => a.vacation + a.saved), 20) / 5,
+            Math.min(
+              ...p.parents
+                .slice(0, p.guardians)
+                .map((a) => a.vacation + a.saved),
+              20,
+            ) / 5,
           ) * 7;
-        if (count && diff(split, end) >= count)
-          for (const i of [0, 1])
+        const at = two ? split : start;
+        if (count && diff(at, end) >= count)
+          for (let i = 0; i < p.guardians; i++)
             blocks = insert(
               blocks,
-              block(i, split, plus(split, count - 1), "vacation"),
+              block(i, at, plus(at, count - 1), "vacation"),
             );
       }
       if (mode === "low" && duration > 310)
         blocks = insert(blocks, {
-          ...block(1, plus(end, -41), end, "leave"),
+          ...block(two ? second : first, plus(end, -41), end, "leave"),
           level: "low",
         });
       for (const lock of locks) blocks = insert(blocks, lock);
@@ -203,24 +228,52 @@ export function alternatives(p: Plan, c: Constraints) {
         none: "Spara dagar",
         all: "Hel vecka",
         together: "Tillsammans",
-        vacation: "Gemensam semester",
+        vacation: two ? "Gemensam semester" : "Semester",
         long: "Längre ledighet",
         low: "Lägstanivå",
         special: "10-dagar",
         overlap: "Obetald överlappning",
         mix: "Dubbeldagar på arbetstid",
       }[mode];
-      consider(
-        {
-          ...p,
-          name:
-            label +
-            " · byte " +
-            format(split, { day: "numeric", month: "short" }),
-          blocks,
-        },
-        true,
-      );
+      const name =
+        label +
+        (two
+          ? " · byte " + format(split, { day: "numeric", month: "short" })
+          : "");
+      consider({ ...p, name, blocks }, true);
+      // Also try consecutive turns for recipients, keeping their configured
+      // transfers fixed. Locked periods always win over generated periods.
+      if (p.parents.length > p.guardians) {
+        let cursor = end;
+        let shared = blocks;
+        for (let i = p.parents.length - 1; i >= p.guardians; i--) {
+          for (const level of ["low", "high"] as const) {
+            const available =
+              level === "low"
+                ? lowQuota[i] - p.parents[i].usedLow
+                : highQuota[i] - p.parents[i].usedHigh;
+            const size = Math.min(
+              Math.floor(available),
+              Math.floor(duration / p.parents.length),
+              diff(start, cursor) + 1,
+            );
+            if (size <= 0) continue;
+            const from = plus(cursor, 1 - size);
+            for (let j = 0; j < p.guardians; j++)
+              shared = insert(shared, block(j, from, cursor, "work"));
+            shared = insert(shared, {
+              ...block(i, from, cursor, "leave"),
+              level,
+              days: "all",
+            });
+            cursor = plus(from, -1);
+          }
+        }
+        if (cursor !== end) {
+          for (const lock of locks) shared = insert(shared, lock);
+          consider({ ...p, name: name + " · delat", blocks: shared }, true);
+        }
+      }
     }
   }
   const metrics = (r: Result) => [

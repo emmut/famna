@@ -34,7 +34,7 @@ export function Metrics({ p, r }: Data) {
       unit: len ? "månader" : "dagar",
       text: format(p.start) + " – " + format(p.until),
       icon: CalendarDays,
-      desc: "Vi räknar kalenderdagar från födseln eller planstart tills båda arbetar helt eller delvis samma dag. Arbetsfria dagar ingår. Kontrollera omsorgen vid skiftarbete.",
+      desc: "Vi räknar kalenderdagar från födseln eller planstart tills alla arbetar helt eller delvis samma dag. Arbetsfria dagar ingår. Kontrollera omsorgen vid skiftarbete.",
     },
     {
       label: "Uppskattat netto",
@@ -61,7 +61,7 @@ export function Metrics({ p, r }: Data) {
       unit: "dagar",
       text: "Varav " + num(r.doubles - p.priorDouble) + " dubbeldagar",
       icon: Heart,
-      desc: "Kalenderdagar när ni båda har en hel ledig period, inklusive semester, 10-dagar och obetald ledighet. Vanliga helger utanför era perioder ingår inte.",
+      desc: "Kalenderdagar när minst två personer är helt lediga, inklusive semester, 10-dagar och obetald ledighet. Vanliga helger utanför era perioder ingår inte.",
     },
   ];
   return (
@@ -261,8 +261,17 @@ export function Chart({
 }
 export function Split({ p, r, open }: Data & { open: () => void }) {
   const used = r.high.map((v, i) => v + r.low[i]),
-    sum = used[0] + used[1],
+    sum = used.reduce((s, n) => s + n, 0),
     percent = used.map((v) => Math.round((100 * v) / (sum || 1)));
+  const color = (i: number) =>
+    ["var(--primary)", "var(--teal)", "#e38a36", "#cf5274"][i] ??
+    `hsl(${(i * 137) % 360} 65% 48%)`;
+  let offset = 0;
+  const gradient = used.map((n, i) => {
+    const start = offset;
+    offset += (100 * n) / (sum || 1);
+    return `${color(i)} ${start}% ${offset}%`;
+  });
   return (
     <section className="panel split">
       <div className="heading">
@@ -277,9 +286,7 @@ export function Split({ p, r, open }: Data & { open: () => void }) {
           className="donut"
           style={{
             background: sum
-              ? "conic-gradient(var(--primary) 0 " +
-                (used[0] * 100) / sum +
-                "%, var(--teal) 0)"
+              ? `conic-gradient(${gradient.join(",")})`
               : "var(--border)",
           }}
         >
@@ -291,7 +298,7 @@ export function Split({ p, r, open }: Data & { open: () => void }) {
           {p.parents.map((a, i) => (
             <div key={i}>
               <strong>
-                <i />
+                <i style={{ background: color(i) }} />
                 {a.name}
               </strong>
               <b>{percent[i]} %</b>
@@ -468,8 +475,12 @@ export function Finance({ p, r }: Data) {
             <thead>
               <tr>
                 <th>Uppskattning</th>
-                <th>{p.parents[0].name}</th>
-                <th>{p.parents[1].name}</th>
+                {p.parents.map((a, j) => (
+                  <th key={j}>
+                    {a.name}
+                    {!a.household && " *"}
+                  </th>
+                ))}
                 <th>Hushåll</th>
               </tr>
             </thead>
@@ -478,9 +489,11 @@ export function Finance({ p, r }: Data) {
                 <tr key={k}>
                   <th>{labels[k]}</th>
                   {[
-                    persons[0][k],
-                    persons[1][k],
-                    persons[0][k] + persons[1][k],
+                    ...persons.map((a) => a[k]),
+                    persons.reduce(
+                      (s, a, j) => (p.parents[j].household ? s + a[k] : s),
+                      0,
+                    ),
                   ].map((v, j) => (
                     <td key={j}>
                       {kr(["withheld", "deduction"].includes(k) ? -v : v)}
@@ -495,7 +508,11 @@ export function Finance({ p, r }: Data) {
                 "Bortfall mot ordinarie arbete": row.loss,
               }).map(([k, v]) => (
                 <tr key={k}>
-                  <th colSpan={k.startsWith("Bortfall") ? 1 : 3}>{k}</th>
+                  <th
+                    colSpan={k.startsWith("Bortfall") ? 1 : persons.length + 1}
+                  >
+                    {k}
+                  </th>
                   {k.startsWith("Bortfall") &&
                     persons.map((a, j) => (
                       <td key={j}>{kr(a.normal + a.child - a.net)}</td>
@@ -506,12 +523,16 @@ export function Finance({ p, r }: Data) {
             </tbody>
           </table>
         </div>
+        {p.parents.some((a) => !a.household) && (
+          <p>* Visas separat och ingår inte i hushållets totalsumma.</p>
+        )}
         <details>
           <summary>Så räknar vi</summary>
           <p>
             Beloppen är uppskattningar före avstämning med arbetsgivare och
             myndighet. Planen räknar hela budgetmånader, även vid delvis
-            planerad månad. Bidrag delas lika från månaden efter födseln.
+            planerad månad. Bidrag fördelas på vårdnadshavarna från månaden
+            efter födseln.
           </p>
           <p>
             En hel sjukpenningdag beräknas som 0,8 × 0,97 × SGI / 365 med ett
