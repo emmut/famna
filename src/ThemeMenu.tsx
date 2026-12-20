@@ -67,11 +67,12 @@ export function ThemeMenu() {
             variant="ghost"
             aria-label="Välj färgtema"
             title="Välj färgtema"
+            className="text-label hover:text-label"
           />
         }
       >
-        <Sun className="dark:hidden" />
-        <Moon className="hidden dark:block" />
+        <Sun className="size-4.5 dark:hidden" />
+        <Moon className="hidden size-4.5 dark:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={10} className="w-48">
         <DropdownMenuRadioGroup value={theme} onValueChange={choose}>

@@ -3,6 +3,16 @@ import { Sparkles, Check, LockKeyhole } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Badge } from "./components/ui/badge";
 import { FieldGroup, FieldLegend, FieldSet } from "./components/ui/field";
+import { Panel } from "./components/panel";
+import { TableHeader } from "./components/ui/table";
+import {
+  FiguresTable,
+  FiguresBody,
+  FiguresRow,
+  FiguresColumn,
+  FiguresLabel,
+  FiguresCell,
+} from "./components/figures-table";
 import { Tick, Num, kr, num } from "./shared";
 import { type Plan } from "./domain/model";
 import { calculate, type Result } from "./domain/calculate";
@@ -40,21 +50,23 @@ function explanation(
     v === 0 ? "oförändrade" : num(Math.abs(v)) + (v < 0 ? " färre" : " fler");
   return (
     <>
-      <p>
+      <p className="my-2 text-caption">
         <b>{best.plan.name}</b> får högst poäng bland de prövade alternativen
         med {selected.map((i) => details[i]).join(", ")}.
       </p>
       {!vs && best.plan.name === "Nuvarande plan" ? (
-        <p>Inga ytterligare förslag klarade villkoren.</p>
+        <p className="my-2 text-caption">
+          Inga ytterligare förslag klarade villkoren.
+        </p>
       ) : (
-        <p>
+        <p className="my-2 text-caption">
           Jämfört med {vs?.plan.name ?? "nuvarande plan"} ger det{" "}
           {delta(r.total - other.total, "kr")} i netto. Gemensamma lediga dagar
           blir {days(r.together - other.together)} och sparade dagar blir{" "}
           {days(r.left - other.left)}.
         </p>
       )}
-      <p>
+      <p className="my-2 text-caption">
         Kontrollera uttagsnivåer och datum genom att spara ett förslag som nytt
         scenario. Ett förslag kan kräva att ni för över dagar mellan er.
       </p>
@@ -103,10 +115,10 @@ export function Compare({
   );
   function compare(rows: { plan: Plan; r: Result }[], generated: boolean) {
     return (
-      <div className="scrolltable">
-        <table>
-          <thead>
-            <tr>
+      <>
+        <FiguresTable>
+          <TableHeader>
+            <FiguresRow>
               {[
                 "Plan",
                 "Netto totalt",
@@ -118,32 +130,32 @@ export function Compare({
                 "Dagar kvar",
                 "",
               ].map((s) => (
-                <th key={s}>{s}</th>
+                <FiguresColumn key={s}>{s}</FiguresColumn>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </FiguresRow>
+          </TableHeader>
+          <FiguresBody>
             {rows.map(({ plan, r: v }, i) => (
-              <tr key={i}>
-                <th>
+              <FiguresRow key={i}>
+                <FiguresLabel>
                   {plan.name}{" "}
                   {v.invalid && <Badge variant="destructive">Ogiltig</Badge>}
                   {generated && i === 0 && <Badge>Rekommenderad</Badge>}
-                </th>
-                <td>{kr(v.total)}</td>
-                <td>{kr(v.avg)}</td>
-                <td>{v.continuous} d</td>
-                <td>{v.together} d</td>
-                <td>
+                </FiguresLabel>
+                <FiguresCell>{kr(v.total)}</FiguresCell>
+                <FiguresCell>{kr(v.avg)}</FiguresCell>
+                <FiguresCell>{v.continuous} d</FiguresCell>
+                <FiguresCell>{v.together} d</FiguresCell>
+                <FiguresCell>
                   {v.leave.map((n, j) => (
                     <div key={j}>
                       {plan.parents[j].name} · {num(n)}
                     </div>
                   ))}
-                </td>
-                <td>{kr(v.supplement)}</td>
-                <td>{num(v.left)}</td>
-                <td>
+                </FiguresCell>
+                <FiguresCell>{kr(v.supplement)}</FiguresCell>
+                <FiguresCell>{num(v.left)}</FiguresCell>
+                <FiguresCell>
                   {generated ? (
                     <Button size="sm" onClick={() => add(plan)}>
                       Spara som ny
@@ -159,24 +171,24 @@ export function Compare({
                       Öppna
                     </Button>
                   )}
-                </td>
-              </tr>
+                </FiguresCell>
+              </FiguresRow>
             ))}
-          </tbody>
-        </table>
-        <p>
+          </FiguresBody>
+        </FiguresTable>
+        <p className="my-2 text-caption">
           ¹ Sammanhängande kalenderdagar. ² Ledighet i hela dagar per person,
           inklusive semester. Beloppen är uppskattningar för {format(p.start)} –{" "}
           {format(p.until)}.
         </p>
-      </div>
+      </>
     );
   }
   return (
     <>
-      <section className="panel optimizer">
-        <h2>Optimera plan</h2>
-        <p>
+      <Panel>
+        <h2 className="mb-4">Optimera plan</h2>
+        <p className="mb-5 text-caption">
           Välj ett eller flera mål med lika vikt. Vi provar olika byten,
           uttagstakter och gemensamma perioder fram till förskolestart. Planens
           slutdatum är gränsen för jämförelsen.{" "}
@@ -192,7 +204,7 @@ export function Compare({
         >
           <FieldSet disabled={busy}>
             <FieldLegend>Mål</FieldLegend>
-            <FieldGroup className="goalgrid">
+            <FieldGroup className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
               {goals.map((label, i) =>
                 p.parents.length === 1 && [2, 3].includes(i) ? null : (
                   <Tick
@@ -214,7 +226,7 @@ export function Compare({
             </FieldGroup>
           </FieldSet>
           <fieldset disabled={busy}>
-            <FieldGroup className="goallimits">
+            <FieldGroup className="my-5.5 flex-row flex-wrap items-end gap-4 *:w-55 max-sm:*:w-full">
               {p.parents.length > 1 && (
                 <Num
                   label="Minst dagar tillsammans"
@@ -237,24 +249,31 @@ export function Compare({
               />
             </FieldGroup>
           </fieldset>
-          <p>
-            <LockKeyhole /> {p.blocks.filter((b) => b.locked).length} låsta
-            perioder · Netto minst {kr(p.min)}/mån · Sparande minst 0 kr. Lås
-            perioder på tidslinjen och ändra inkomstgränsen i Grunduppgifter.
+          <p className="my-2 text-caption">
+            <LockKeyhole className="inline size-4 text-primary" />{" "}
+            {p.blocks.filter((b) => b.locked).length} låsta perioder · Netto
+            minst {kr(p.min)}/mån · Sparande minst 0 kr. Lås perioder på
+            tidslinjen och ändra inkomstgränsen i Grunduppgifter.
           </p>
-          <Button disabled={busy || !c.goals.length} type="submit">
+          <Button
+            className="mt-3.5"
+            disabled={busy || !c.goals.length}
+            type="submit"
+          >
             <Sparkles data-icon="inline-start" />
             {busy ? "Beräknar…" : "Generera planer"}
           </Button>
         </form>
         {results && (
           <div aria-live="polite">
-            <h3>{results.length ? "Förslag" : "Inga planer matchade"}</h3>
+            <h3 className="mt-3.5">
+              {results.length ? "Förslag" : "Inga planer matchade"}
+            </h3>
             {results.length ? (
               <>
                 {explanation(results, r, c.goals)}
                 {compare(results, true)}
-                <p>
+                <p className="my-2 text-caption">
                   Varje mål poängsätts mellan lägsta och högsta resultat. Balans
                   tar medelvärdet av alla sex. Vi visar högst sex förslag som
                   klarar modellens hårda kontroller. Ett bättre upplägg kan
@@ -262,27 +281,27 @@ export function Compare({
                 </p>
               </>
             ) : (
-              <p>
+              <p className="my-2 text-caption">
                 Kontrollera låsta perioder, tidsintervallet och tidigare uttag.
                 Prova att sänka gränserna eller se över förskolestarten.
               </p>
             )}
           </div>
         )}
-      </section>
-      <section className="panel">
-        <h2>Sparade scenarier</h2>
+      </Panel>
+      <Panel>
+        <h2 className="mb-4">Sparade scenarier</h2>
         {compare(
           matched.map((plan) => ({ plan, r: calculate(plan) })),
           false,
         )}
         {matched.length < all.length && (
-          <p>
+          <p className="my-2 text-caption">
             {all.length - matched.length} scenarier har en annan planperiod och
             visas inte i jämförelsen.
           </p>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

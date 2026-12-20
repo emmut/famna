@@ -73,8 +73,6 @@ function DatePickerContent({
       sideOffset={sideOffset}
       className={cn(
         "group/calendar z-50 w-fit origin-(--transform-origin) rounded-lg bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95 data-starting-style:opacity-0",
-        // Neutralize the app's global table styles inside the calendar grid.
-        "[&_table]:w-auto! [&_table]:text-sm! [&_:is(th,td)]:border-0! [&_:is(th,td)]:bg-transparent! [&_:is(th,td)]:p-0! [&_:is(th,td)]:text-center!",
         className
       )}
       {...props}

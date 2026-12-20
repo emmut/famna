@@ -13,7 +13,11 @@ try {
   const label = (name) => page.getByLabel(name, { exact: true });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  const names = () => page.locator(".identity strong").allTextContents();
+  const names = () =>
+    page
+      .getByRole("button", { name: /^Ändra uppgifter för / })
+      .locator("strong")
+      .allTextContents();
   const shot = async (n) => {
     if (process.env.SHOTS)
       await page.screenshot({ path: process.env.SHOTS + "/" + n + ".png" });
@@ -23,7 +27,7 @@ try {
       await page.evaluate(() =>
         [
           document.documentElement,
-          ...document.querySelectorAll(".modal"),
+          ...document.querySelectorAll("[role=dialog]"),
         ].every((e) => e.scrollWidth <= e.clientWidth + 1),
       ),
     );
@@ -93,7 +97,7 @@ try {
   await click("Min plan");
   await click("Exempelplan");
   assert.deepEqual(await names(), ["Elin", "Johan"]);
-  await click("Ändra uppgifter och överför dagar");
+  await click("Grunduppgifter");
   await label("Antal vårdnadshavare").selectOption("1");
   await click("Spara uppgifter");
   await page.getByText("Elin", { exact: true }).first().waitFor();

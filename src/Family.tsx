@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { FieldGroup } from "./components/ui/field";
+import { FormGrid, FormNote, FormActions } from "./components/form-grid";
 import { Button } from "./components/ui/button";
 import { Modal, Text, Select, Tick, SourceLink } from "./shared";
 import {
@@ -31,12 +31,12 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
     set(setGuardians(p, n === 1 ? 1 : 2));
   };
   return (
-    <div className="wide family">
+    <div className="col-span-full grid min-w-0 grid-cols-1 gap-3">
       <h3>Vilka är med i planen?</h3>
-      <p>
+      <FormNote>
         En eller två vårdnadshavare får barnets 480 dagar. Fler föräldrar och
         närstående kan vara med och få dagar överförda.
-      </p>
+      </FormNote>
       <Select
         label="Antal vårdnadshavare"
         options={{
@@ -52,10 +52,10 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
           usesPlan(p, 1) ||
           !!p.transfer ||
           !!p.lowTransfer) && (
-          <p>
+          <FormNote>
             Väljer du en vårdnadshavare tas person 2, personens perioder och
             överföringar mellan vårdnadshavarna bort från planen.
-          </p>
+          </FormNote>
         )}
       {p.parents.map((a, i) => {
         const extra = i >= p.guardians;
@@ -65,8 +65,11 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
           a.usedLow ||
           a.grants.some((g) => g.high || g.low);
         return (
-          <div key={i} className="member">
-            <div className="member-name">
+          <div
+            key={i}
+            className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border p-3.5"
+          >
+            <div className="flex items-end gap-2">
               <Text
                 required
                 label={
@@ -106,10 +109,10 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
               set={(household) => change(i, { household })}
             />
             {extra && !!inUse && (
-              <p>
+              <FormNote>
                 Ta bort perioder, tidigare uttag och överföringar för att kunna
                 ta bort personen.
-              </p>
+              </FormNote>
             )}
           </div>
         );
@@ -134,11 +137,11 @@ export function Family({ p, set }: { p: Plan; set: (p: Plan) => void }) {
         }}
         set={(v) => set({ ...p, birthing: +v })}
       />
-      <p>
+      <FormNote>
         Valet används för uttag före födseln och för 10-dagar. Kontrollera vem
         som räknas som förälder hos Försäkringskassan.{" "}
         <SourceLink name="Överföring av dagar" />
-      </p>
+      </FormNote>
     </div>
   );
 }
@@ -174,7 +177,7 @@ export function NewPlan({
             });
         }}
       >
-        <FieldGroup className="formgrid">
+        <FormGrid>
           <Text
             required
             label="Planens namn"
@@ -199,23 +202,25 @@ export function NewPlan({
               });
             }}
           />
-          <p className="wide">
+          <FormNote className="col-span-full">
             Planen börjar på födelsedatumet och löper i 16 månader. Båda datumen
             kan ändras senare.
-          </p>
+          </FormNote>
           <Family p={p} set={set} />
           {!p.parents.some((a) => a.household) && (
-            <p className="wide">Välj minst en person för hushållets ekonomi.</p>
+            <FormNote className="col-span-full">
+              Välj minst en person för hushållets ekonomi.
+            </FormNote>
           )}
-        </FieldGroup>
-        <div className="actions">
+        </FormGrid>
+        <FormActions>
           <Button type="button" variant="outline" onClick={close}>
             Avbryt
           </Button>
           <Button type="submit" disabled={!valid}>
             Skapa plan
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Modal>
   );

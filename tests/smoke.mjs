@@ -38,7 +38,8 @@ try {
   await page.getByText("Alva", { exact: true }).first().waitFor();
   await click("Vecka", "tab");
   await click("Dag", "tab");
-  await page.locator(".blockbar").first().click();
+  // Timeline periods are labelled "Name · Activity · dates".
+  await page.getByRole("button", { name: / · / }).first().click();
   assert.equal(
     await page.getByLabel("Från och med").inputValue(),
     await page.getByLabel("Till och med").inputValue(),
