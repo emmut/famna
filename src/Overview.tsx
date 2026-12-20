@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -14,12 +14,40 @@ import {
 import { Button } from "./components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "./components/ui/card";
 import { Badge } from "./components/ui/badge";
+import { Panel, PanelHeader } from "./components/panel";
+import {
+  FiguresTable,
+  FiguresBody,
+  FiguresRow,
+  FiguresColumn,
+  FiguresLabel,
+  FiguresCell,
+} from "./components/figures-table";
+import { TableHeader } from "./components/ui/table";
+import { cn } from "cn";
 import { Segments, Modal, num, kr, SourceLink, Select } from "./shared";
 import { birth, type Plan } from "./domain/model";
 import { months, shift, format, plus, diff } from "./domain/dates";
 import { type Result } from "./domain/calculate";
 import { base, versions } from "./domain/rules";
 export type Data = { p: Plan; r: Result };
+// Icon tile colors per metric, in the same order as the metric cards.
+const tiles = [
+  "bg-secondary text-primary",
+  "bg-teal/15 text-positive",
+  "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+  "bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300",
+];
+function DateRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5 border-t py-4 text-caption font-medium">
+      {children}
+    </div>
+  );
+}
+function DateValue({ children }: { children: ReactNode }) {
+  return <b className="ml-auto font-semibold whitespace-nowrap">{children}</b>;
+}
 export function Metrics({ p, r }: Data) {
   const [info, I] = useState(-1);
   const full = r.series.filter(
@@ -65,23 +93,45 @@ export function Metrics({ p, r }: Data) {
     },
   ];
   return (
-    <div className="metrics">
+    <div className="grid grid-cols-4 gap-4.5 max-xl:gap-3 max-lg:grid-cols-2 max-sm:gap-2.5">
       {items.map(({ label, n, unit, text, icon: Icon }, i) => (
-        <Card className={"metric m" + i} key={label}>
-          <CardHeader>
-            <div className="tile">
-              <Icon />
+        <Card
+          className="min-w-0 gap-3 rounded-2xl border px-5 py-5 shadow-panel ring-0 max-xl:p-4 max-lg:gap-1.75 max-sm:gap-2.25 max-sm:rounded-xl max-sm:p-3.25"
+          key={label}
+        >
+          <CardHeader className="flex items-center gap-2.75 p-0 max-xl:gap-1.75">
+            <div
+              className={cn(
+                "grid size-9 shrink-0 place-items-center rounded-lg max-sm:size-6.5 max-sm:rounded-md",
+                tiles[i],
+              )}
+            >
+              <Icon className="size-5 max-sm:size-4" />
             </div>
-            <CardTitle>{label}</CardTitle>
-            <button aria-label={"Om " + label} onClick={() => I(i)}>
-              <Info />
+            <CardTitle className="text-sm font-semibold tracking-tight text-label max-xl:text-caption max-sm:text-xs">
+              {label}
+            </CardTitle>
+            <button
+              aria-label={"Om " + label}
+              onClick={() => I(i)}
+              className="ml-auto text-subtle hover:text-primary max-xs:hidden"
+            >
+              <Info className="size-4 max-sm:size-3.5" />
             </button>
           </CardHeader>
-          <CardContent>
-            <strong>
-              {num(n)} <em>{unit}</em>
+          <CardContent className="p-0">
+            <strong className="block font-display text-3xl leading-tight font-extrabold tracking-tighter max-md:text-2xl max-sm:text-xl">
+              {num(n)}{" "}
+              <em className="text-xl font-bold tracking-tight not-italic max-md:text-lg max-sm:text-md">
+                {unit}
+              </em>
             </strong>
-            <p className={i === 1 && r.avg >= p.expenses ? "positive" : ""}>
+            <p
+              className={cn(
+                "mt-1.25 text-caption max-sm:mt-0.75 max-sm:text-2xs",
+                i === 1 && r.avg >= p.expenses && "text-positive",
+              )}
+            >
               {text}
             </p>
           </CardContent>
@@ -139,22 +189,27 @@ export function Chart({
   };
   const line = curve(rows.map((s) => s.net));
   return (
-    <section className="panel graph">
-      <div className="heading">
+    <Panel className="lg:col-span-3">
+      <PanelHeader>
         <h2>
           {scope
             ? p.parents[scope - 1].name + " · netto"
             : "Hushållets ekonomi"}
         </h2>
         {go && (
-          <Button variant="ghost" size="sm" onClick={go}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={go}
+            className="gap-1.75 px-0! text-caption font-semibold text-secondary-foreground hover:bg-transparent hover:text-secondary-foreground max-sm:text-xs"
+          >
             Visa ekonomi
             <ArrowRight data-icon="inline-end" />
           </Button>
         )}
-      </div>
+      </PanelHeader>
       {select && (
-        <div className="chartscope">
+        <div className="mt-4 overflow-auto">
           <Segments
             options={["Hushåll", ...p.parents.map((a) => a.name)]}
             value={scope}
@@ -163,30 +218,30 @@ export function Chart({
           />
         </div>
       )}
-      <div className="chartkey">
-        <span className="net">
-          <i />
+      <div className="mt-4.5 mb-2.75 flex flex-wrap items-center gap-x-5.5 gap-y-2.5 text-xs text-label max-sm:mt-3">
+        <span className="flex items-center gap-2">
+          <i className="relative h-0.75 w-5 rounded-xs bg-primary after:absolute after:-top-0.5 after:left-1.5 after:size-1.75 after:rounded-full after:bg-primary" />
           {people.length ? "Netto totalt" : "Nettoinkomst"}
         </span>
         {people.map(({ name, i }, n) => (
-          <span
-            className="person"
-            key={i}
-            style={{ "--swatch": personColor(n) } as CSSProperties}
-          >
-            <i />
+          <span className="flex items-center gap-2" key={i}>
+            <i
+              className="h-0.75 w-5 rounded-xs"
+              style={{ background: personColor(n) }}
+            />
             {name}
           </span>
         ))}
         {!scope && (
-          <span className="expense">
-            <i />
+          <span className="flex items-center gap-2">
+            <i className="w-5 border-t-2 border-dashed border-expense" />
             Utgifter
           </span>
         )}
       </div>
-      <div className="canvas" onMouseLeave={() => A(-1)}>
+      <div className="relative" onMouseLeave={() => A(-1)}>
         <svg
+          className="w-full overflow-visible"
           viewBox="0 0 586 202"
           aria-label={
             people.length
@@ -203,7 +258,11 @@ export function Chart({
           </defs>
           {[0, 1, 2, 3, 4].map((n) => (
             <g key={n}>
-              <text x="0" y={y(n * step) + 4}>
+              <text
+                x="0"
+                y={y(n * step) + 4}
+                className="fill-muted-foreground text-2xs max-sm:text-md"
+              >
                 {n ? (step * n) / 1000 + "k" : "0"}
               </text>
               <path
@@ -262,7 +321,12 @@ export function Chart({
                 />
               )}
               {i % Math.ceil(rows.length / 12) === 0 && (
-                <text x={x(i)} y="191" textAnchor="middle">
+                <text
+                  x={x(i)}
+                  y="191"
+                  textAnchor="middle"
+                  className="fill-muted-foreground text-2xs max-sm:text-md"
+                >
                   {months[+m.slice(5, 7) - 1]}
                 </text>
               )}
@@ -278,21 +342,27 @@ export function Chart({
         </svg>
         {active >= 0 && rows[active] && (
           <div
-            className="hint"
+            className="pointer-events-none absolute -top-2.5 rounded-md bg-tooltip px-2.25 py-1.25 text-xs whitespace-nowrap text-white max-sm:left-1/10!"
             style={{ left: Math.min(74, (active / rows.length) * 90) + "%" }}
           >
             {format(rows[active].m, { month: "short", year: "numeric" })} ·{" "}
             {kr(rows[active].net)}
             {people.map(({ name, i }, n) => (
-              <span className="person" key={i}>
-                <i style={{ background: personColor(n) }} />
+              <span
+                className="mt-0.5 flex items-center gap-1.5 opacity-85"
+                key={i}
+              >
+                <i
+                  className="size-2 rounded-full"
+                  style={{ background: personColor(n) }}
+                />
                 {name} · {kr(rows[active].persons[i].net)}
               </span>
             ))}
           </div>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 export function Split({ p, r, open }: Data & { open: () => void }) {
@@ -309,112 +379,135 @@ export function Split({ p, r, open }: Data & { open: () => void }) {
     return `${color(i)} ${start}% ${offset}%`;
   });
   return (
-    <section className="panel split">
-      <div className="heading">
+    <Panel className="flex flex-col lg:col-span-2">
+      <PanelHeader>
         <h2>Fördelning av dagar</h2>
-        <Button variant="ghost" size="sm" onClick={open}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={open}
+          className="gap-1.75 px-0! text-caption font-semibold text-secondary-foreground hover:bg-transparent hover:text-secondary-foreground max-sm:text-xs"
+        >
           Detaljer
           <ArrowRight data-icon="inline-end" />
         </Button>
-      </div>
-      <div className="splitbody">
+      </PanelHeader>
+      <div className="flex flex-1 items-center justify-evenly pt-6 pb-1.5">
         <div
-          className="donut"
+          className="flex aspect-square w-1/2 max-w-49 items-center justify-center rounded-full"
           style={{
             background: sum
               ? `conic-gradient(${gradient.join(",")})`
               : "var(--border)",
           }}
         >
-          <div>
-            <strong>{num(sum)}</strong>använda dagar
+          <div className="flex aspect-square w-3/4 flex-col items-center justify-center rounded-full bg-card text-xs text-muted-foreground">
+            <strong className="font-display text-3xl font-extrabold tracking-tighter text-foreground">
+              {num(sum)}
+            </strong>
+            använda dagar
           </div>
         </div>
-        <div className="breakdown">
+        <div className="w-2/5 max-sm:w-1/2">
           {p.parents.map((a, i) => (
-            <div key={i}>
-              <strong>
-                <i style={{ background: color(i) }} />
+            <div
+              key={i}
+              className="flex flex-wrap items-center justify-between gap-1.25 py-4 not-first:border-t"
+            >
+              <strong className="min-w-0 flex-1 truncate text-md font-semibold max-sm:text-caption">
+                <i
+                  className="mr-2.25 inline-block size-2.5 rounded-full"
+                  style={{ background: color(i) }}
+                />
                 {a.name}
               </strong>
-              <b>{percent[i]} %</b>
-              <p>{num(used[i])} dagar</p>
+              <b className="text-md font-semibold max-sm:text-caption">
+                {percent[i]} %
+              </b>
+              <p className="basis-full pl-5 text-caption">
+                {num(used[i])} dagar
+              </p>
             </div>
           ))}
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }
 export function Balances({ p, r }: Data) {
   return (
     <>
-      <div className="scrolltable">
-        <table>
-          <thead>
-            <tr>
-              <th>Dagstyp</th>
-              {p.parents.map((a, i) => (
-                <th key={i}>{a.name}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              "Sjukpenningnivå",
-              "Lägstanivå",
-              "Betald semester",
-              "Ledig tid i planen",
-            ].map((s, j) => (
-              <tr key={s}>
-                <th>{s}</th>
-                {p.parents.map((a, i) => (
-                  <td key={i}>
-                    {j === 3
-                      ? num(r.leave[i]) + " dagar"
-                      : num([r.high, r.low, r.vac][j][i]) +
-                        " / " +
-                        num(
-                          [r.highQuota[i], r.lowQuota[i], a.vacation + a.saved][
-                            j
-                          ] - [r.high, r.low, r.vac][j][i],
-                        )}
-                  </td>
-                ))}
-              </tr>
+      <FiguresTable>
+        <TableHeader>
+          <FiguresRow>
+            <FiguresColumn>Dagstyp</FiguresColumn>
+            {p.parents.map((a, i) => (
+              <FiguresColumn key={i}>{a.name}</FiguresColumn>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <p>
+          </FiguresRow>
+        </TableHeader>
+        <FiguresBody>
+          {[
+            "Sjukpenningnivå",
+            "Lägstanivå",
+            "Betald semester",
+            "Ledig tid i planen",
+          ].map((s, j) => (
+            <FiguresRow key={s}>
+              <FiguresLabel>{s}</FiguresLabel>
+              {p.parents.map((a, i) => (
+                <FiguresCell key={i}>
+                  {j === 3
+                    ? num(r.leave[i]) + " dagar"
+                    : num([r.high, r.low, r.vac][j][i]) +
+                      " / " +
+                      num(
+                        [r.highQuota[i], r.lowQuota[i], a.vacation + a.saved][
+                          j
+                        ] - [r.high, r.low, r.vac][j][i],
+                      )}
+                </FiguresCell>
+              ))}
+            </FiguresRow>
+          ))}
+        </FiguresBody>
+      </FiguresTable>
+      <p className="text-caption">
         Använt / kvar inklusive tidigare uttag och överföringar. Ledig tid visas
         i hela dagars motsvarighet, inklusive semester. Efter fyraårsdagen
         gäller det gemensamma taket före individuella saldon.
       </p>
-      <p>
+      <p className="text-caption">
         {num(r.left)} föräldrapenningdagar kvar tillsammans · {num(10 - r.ten)}{" "}
         av 10 dagar vid födseln kvar · {num(r.doubles)} dubbeldagar använda.
       </p>
     </>
   );
 }
-export function Review({ p, r }: Data) {
+export function Review({
+  p,
+  r,
+  stacked = false,
+}: Data & { stacked?: boolean }) {
   const dob = birth(p);
   return (
-    <div className="duo review" id="granskning">
-      <section className="panel">
-        <h2>Kontroll av planen</h2>
+    <div
+      className={cn("grid gap-5.5 max-xl:gap-4", !stacked && "lg:grid-cols-5")}
+      id="granskning"
+    >
+      <Panel className={cn(!stacked && "lg:col-span-3")}>
+        <h2 className="mb-4">Kontroll av planen</h2>
         {["Ogiltig", "Risk", "Tips"]
           .flatMap((s) => r.warnings.filter((w) => w.severity === s))
           .map(({ severity, d, title, action, source }) => (
-            <details key={title}>
-              <summary>
+            <details key={title} className="group/details border-t py-4">
+              <summary className="flex items-center gap-2.5 text-caption font-medium max-md:flex-wrap">
                 {severity === "Tips" ? (
-                  <Lightbulb />
+                  <Lightbulb className="size-4 shrink-0 text-primary" />
                 ) : severity === "Risk" ? (
-                  <TriangleAlert />
+                  <TriangleAlert className="size-4 shrink-0 text-primary" />
                 ) : (
-                  <OctagonAlert />
+                  <OctagonAlert className="size-4 shrink-0 text-primary" />
                 )}
                 <Badge
                   variant={severity === "Ogiltig" ? "destructive" : "secondary"}
@@ -422,9 +515,9 @@ export function Review({ p, r }: Data) {
                   {severity}
                 </Badge>
                 {title}
-                <ChevronRight />
+                <ChevronRight className="ml-auto size-4 shrink-0 text-primary group-open/details:rotate-90" />
               </summary>
-              <p>
+              <p className="my-2 text-caption">
                 {format(d)} · {action} <SourceLink name={source} />
               </p>
             </details>
@@ -432,9 +525,9 @@ export function Review({ p, r }: Data) {
         {!r.warnings.length && (
           <p>Inga problem hittades i de kontroller som ingår.</p>
         )}
-      </section>
-      <section className="panel dates">
-        <h2>Viktiga datum</h2>
+      </Panel>
+      <Panel className={cn(!stacked && "lg:col-span-2")}>
+        <h2 className="mb-4">Viktiga datum</h2>
         {[
           [dob, p.born ? "Födelsedatum" : "Beräknad födsel"],
           [shift(dob, 12), "SGI-skyddet ändras"],
@@ -448,12 +541,12 @@ export function Review({ p, r }: Data) {
         ]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([d, s]) => (
-            <div key={s + d}>
+            <DateRow key={s + d}>
               <span>{s}</span>
-              <b>{format(d)}</b>
-            </div>
+              <DateValue>{format(d)}</DateValue>
+            </DateRow>
           ))}
-      </section>
+      </Panel>
     </div>
   );
 }
@@ -473,10 +566,10 @@ export function Finance({ p, r }: Data) {
   };
   return (
     <>
-      <div className="duo">
+      <div className="grid gap-5.5 max-xl:gap-4 lg:grid-cols-5">
         <Chart p={p} r={r} select={I} />
-        <section className="panel dates">
-          <h2>Hela perioden</h2>
+        <Panel className="lg:col-span-2">
+          <h2 className="mb-4">Hela perioden</h2>
           {Object.entries({
             "Netto totalt": r.total,
             "Inkomstbortfall netto": r.loss,
@@ -484,17 +577,19 @@ export function Finance({ p, r }: Data) {
             "Förändring av sparande": r.saved - p.savings,
             "Sparande vid slut": r.saved,
           }).map(([k, v]) => (
-            <div key={k}>
+            <DateRow key={k}>
               {k}
-              <b>{kr(v)}</b>
-            </div>
+              <DateValue>{kr(v)}</DateValue>
+            </DateRow>
           ))}
-        </section>
+        </Panel>
       </div>
-      <section className="panel finance">
-        <div className="heading">
+      <Panel>
+        <PanelHeader className="max-sm:flex-wrap">
           <h2>Månadskalkyl</h2>
           <Select
+            hideLabel
+            className="w-50"
             label="Månad"
             v={String(i)}
             set={(v) => I(+v)}
@@ -505,85 +600,87 @@ export function Finance({ p, r }: Data) {
               ]),
             )}
           />
-        </div>
-        <div className="scrolltable">
-          <table>
-            <thead>
-              <tr>
-                <th>Uppskattning</th>
-                {p.parents.map((a, j) => (
-                  <th key={j}>
-                    {a.name}
-                    {!a.household && " *"}
-                  </th>
+        </PanelHeader>
+        <FiguresTable>
+          <TableHeader>
+            <FiguresRow>
+              <FiguresColumn>Uppskattning</FiguresColumn>
+              {p.parents.map((a, j) => (
+                <FiguresColumn key={j}>
+                  {a.name}
+                  {!a.household && " *"}
+                </FiguresColumn>
+              ))}
+              <FiguresColumn>Hushåll</FiguresColumn>
+            </FiguresRow>
+          </TableHeader>
+          <FiguresBody>
+            {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
+              <FiguresRow key={k}>
+                <FiguresLabel>{labels[k]}</FiguresLabel>
+                {[
+                  ...persons.map((a) => a[k]),
+                  persons.reduce(
+                    (s, a, j) => (p.parents[j].household ? s + a[k] : s),
+                    0,
+                  ),
+                ].map((v, j) => (
+                  <FiguresCell key={j}>
+                    {kr(["withheld", "deduction"].includes(k) ? -v : v)}
+                  </FiguresCell>
                 ))}
-                <th>Hushåll</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
-                <tr key={k}>
-                  <th>{labels[k]}</th>
-                  {[
-                    ...persons.map((a) => a[k]),
-                    persons.reduce(
-                      (s, a, j) => (p.parents[j].household ? s + a[k] : s),
-                      0,
-                    ),
-                  ].map((v, j) => (
-                    <td key={j}>
-                      {kr(["withheld", "deduction"].includes(k) ? -v : v)}
-                    </td>
+              </FiguresRow>
+            ))}
+            {Object.entries({
+              Utgifter: -p.expenses,
+              "Månadens resultat": row.delta,
+              "Ackumulerat sparande": row.saved,
+              "Bortfall mot ordinarie arbete": row.loss,
+            }).map(([k, v]) => (
+              <FiguresRow key={k}>
+                <FiguresLabel
+                  colSpan={k.startsWith("Bortfall") ? 1 : persons.length + 1}
+                >
+                  {k}
+                </FiguresLabel>
+                {k.startsWith("Bortfall") &&
+                  persons.map((a, j) => (
+                    <FiguresCell key={j}>
+                      {kr(a.normal + a.child - a.net)}
+                    </FiguresCell>
                   ))}
-                </tr>
-              ))}
-              {Object.entries({
-                Utgifter: -p.expenses,
-                "Månadens resultat": row.delta,
-                "Ackumulerat sparande": row.saved,
-                "Bortfall mot ordinarie arbete": row.loss,
-              }).map(([k, v]) => (
-                <tr key={k}>
-                  <th
-                    colSpan={k.startsWith("Bortfall") ? 1 : persons.length + 1}
-                  >
-                    {k}
-                  </th>
-                  {k.startsWith("Bortfall") &&
-                    persons.map((a, j) => (
-                      <td key={j}>{kr(a.normal + a.child - a.net)}</td>
-                    ))}
-                  <td>{kr(v)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                <FiguresCell>{kr(v)}</FiguresCell>
+              </FiguresRow>
+            ))}
+          </FiguresBody>
+        </FiguresTable>
         {p.parents.some((a) => !a.household) && (
-          <p>* Visas separat och ingår inte i hushållets totalsumma.</p>
+          <p className="my-2 text-caption">
+            * Visas separat och ingår inte i hushållets totalsumma.
+          </p>
         )}
-        <details>
-          <summary>Så räknar vi</summary>
-          <p>
+        <details className="border-y py-3.5">
+          <summary className="font-semibold">Så räknar vi</summary>
+          <p className="my-2 text-caption">
             Beloppen är uppskattningar före avstämning med arbetsgivare och
             myndighet. Planen räknar hela budgetmånader, även vid delvis
             planerad månad. Bidrag fördelas på vårdnadshavarna från månaden
             efter födseln.
           </p>
-          <p>
+          <p className="my-2 text-caption">
             En hel sjukpenningdag beräknas som 0,8 × 0,97 × SGI / 365 med ett
             SGI-tak på {kr(10 * base(p, row.m))}. Grundnivån är 250 kr,
             lägstanivån 180 kr. För 10-dagar används 7,5 prisbasbelopp och
             angivna årsarbetsdagar.
           </p>
-          <p>
+          <p className="my-2 text-caption">
             Löneavdrag följer andelen kalenderdagar eller schematimmar. Semester
             och 10-dagar följer alltid schemat. Semester återför avdraget med
             ett tillägg. Föräldralön följer angivet avtal per ersatt dag, med
             årsbelopp delat med 365.
           </p>
           {p.parents.map((a, j) => (
-            <p key={j}>
+            <p key={j} className="my-2 text-caption">
               {a.name} · skatt på lön{" "}
               {num(Math.max(0, persons[j].rate - a.wageRelief))} %, ersättning{" "}
               {num(Math.max(0, persons[j].rate - a.fpRelief))} %. Kommun och
@@ -596,7 +693,7 @@ export function Finance({ p, r }: Data) {
           <SourceLink name="SCB, skattesatser" />{" "}
           <SourceLink name="Försäkringskassan" />
         </details>
-      </section>
+      </Panel>
     </>
   );
 }

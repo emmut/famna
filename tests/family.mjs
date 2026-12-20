@@ -13,7 +13,11 @@ try {
   const label = (name) => page.getByLabel(name, { exact: true });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  const names = () => page.locator(".identity strong").allTextContents();
+  const names = () =>
+    page
+      .getByRole("button", { name: /^Ändra uppgifter för / })
+      .locator("strong")
+      .allTextContents();
   const shot = async (n) => {
     if (process.env.SHOTS)
       await page.screenshot({ path: process.env.SHOTS + "/" + n + ".png" });
@@ -23,7 +27,7 @@ try {
       await page.evaluate(() =>
         [
           document.documentElement,
-          ...document.querySelectorAll(".modal"),
+          ...document.querySelectorAll("[role=dialog]"),
         ].every((e) => e.scrollWidth <= e.clientWidth + 1),
       ),
     );

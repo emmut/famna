@@ -1,7 +1,12 @@
 import { Family } from "./Family";
 import { useState } from "react";
 import { LockKeyhole, Trash2 } from "lucide-react";
-import { FieldGroup } from "./components/ui/field";
+import {
+  FormGrid,
+  FormSection,
+  FormNote,
+  FormActions,
+} from "./components/form-grid";
 import { Button } from "./components/ui/button";
 import { Alert, AlertDescription } from "./components/ui/alert";
 import { Modal, Text, Num, Tick, Select, Segments, kr } from "./shared";
@@ -92,7 +97,13 @@ export function Settings({
           options={Object.fromEntries(tabs.map((t, i) => [i, t]))}
         />
       ) : (
-        <Segments options={tabs} label="Uppgifter för" value={tab} set={T} />
+        <Segments
+          scrollable
+          options={tabs}
+          label="Uppgifter för"
+          value={tab}
+          set={T}
+        />
       )}
       <form
         onSubmit={(e) => {
@@ -114,7 +125,7 @@ export function Settings({
             });
         }}
       >
-        <FieldGroup key={tab} className="formgrid">
+        <FormGrid key={tab}>
           {tab === 0 ? (
             <>
               <Family p={draft} set={set} />
@@ -124,36 +135,35 @@ export function Settings({
               {d("school", "Önskad förskolestart")}
               {d("start", "Planens första dag")}
               {d("until", "Planens sista dag")}
-              <p className="wide">
+              <FormNote className="col-span-full">
                 Faktisk födsel ersätter beräknat datum. Perioderna ligger kvar
                 på sina datum. Utanför dem räknar vi med arbete.
-              </p>
+              </FormNote>
               <Tick label="Börja med tom tidslinje" v={reset} set={R} />
               <Tick
                 label="Behöver bekräfta föräldraskap"
                 v={draft.confirm}
                 set={(v) => edit({ confirm: v })}
               />
-              <h3 className="wide">Hushållets ekonomi</h3>
+              <h3 className="col-span-full">Hushållets ekonomi</h3>
               {n("expenses", "Utgifter (kr/mån)")}
               {n("min", "Lägsta netto (kr/mån)")}
               {n("savings", "Sparande (kr)")}
               {n("extra", "Övriga barn med barnbidrag", 0, 20, 1)}
-              <details className="wide">
-                <summary>Bidrag, prognos och tidsfrister</summary>
-                <FieldGroup className="formgrid">
+              <FormSection title="Bidrag, prognos och tidsfrister">
+                <FormGrid>
                   {n("childAmount", "Bidrag per barn (kr/mån)")}
                   {n("extraAmount", "Flerbarnstillägg (−1 = auto)", -1)}
                   {d("gradeEnd", "Sista dag i årskurs fem", false)}
                   {n("forecast", "Prisbasbelopp från 2028", 1)}
                   {n("queue", "Förskolekö (månader)", 0, 36, 1)}
                   {n("notice", "Anmälan till jobbet (månader)", 0, 12, 1)}
-                </FieldGroup>
-              </details>
+                </FormGrid>
+              </FormSection>
             </>
           ) : tab === draft.parents.length + 1 ? (
             <>
-              <p className="wide">
+              <FormNote className="col-span-full">
                 Barnets 390 dagar på sjukpenningnivå och 90 på lägstanivå
                 tilldelas{" "}
                 {draft.guardians === 1
@@ -161,15 +171,15 @@ export function Settings({
                   : "vårdnadshavarna med hälften var"}
                 . Ange uttag före planens start, inklusive dubbeldagar i
                 respektive nivå.
-              </p>
+              </FormNote>
               {draft.parents.map((parent, j) => (
-                <div key={j} className="wide">
+                <div key={j} className="col-span-full">
                   <h3>{parent.name}</h3>
-                  <p>
+                  <FormNote>
                     Tilldelat efter överföring · {highQuota[j]} sjukpenningdagar
                     och {lowQuota[j]} på lägstanivå
-                  </p>
-                  <FieldGroup className="formgrid">
+                  </FormNote>
+                  <FormGrid>
                     {(["usedHigh", "usedLow", "priorAbsence"] as const).map(
                       (k, l) => (
                         <Num
@@ -194,26 +204,26 @@ export function Settings({
                         />
                       ),
                     )}
-                  </FieldGroup>
+                  </FormGrid>
                 </div>
               ))}
               {n("priorDouble", "Tidigare dubbeldagar", 0, 60, 0.125)}
               {n("priorBirth", "Använda 10-dagar", 0, 10, 0.125)}
               {draft.parents.length > 1 && (
                 <>
-                  <h3 className="wide">Överför dagar</h3>
-                  <p className="wide">
+                  <h3 className="col-span-full">Överför dagar</h3>
+                  <FormNote className="col-span-full">
                     Varje vårdnadshavare har 90 reserverade sjukpenningdagar.
                     Till andra närstående kan varje vårdnadshavare överlåta
                     totalt {90 / draft.guardians} dagar. Gör överföringen på
                     Mina sidor.
-                  </p>
+                  </FormNote>
                   {draft.guardians === 2 && (
                     <>
-                      <p className="wide">
+                      <FormNote className="col-span-full">
                         Positivt antal överförs till {draft.parents[0].name},
                         negativt till {draft.parents[1].name}.
-                      </p>
+                      </FormNote>
                       {n("transfer", "Sjukpenningnivå", -105, 105, 0.125)}
                       {n("lowTransfer", "Lägstanivå", -45, 45, 0.125)}
                     </>
@@ -224,11 +234,11 @@ export function Settings({
                       draft.parents
                         .slice(0, draft.guardians)
                         .map((donor, k) => (
-                          <div key={j + "-" + k} className="wide">
+                          <div key={j + "-" + k} className="col-span-full">
                             <h3>
                               Från {donor.name} till {a.name}
                             </h3>
-                            <FieldGroup className="formgrid">
+                            <FormGrid>
                               {(["high", "low"] as const).map((level) => (
                                 <Num
                                   key={level}
@@ -258,7 +268,7 @@ export function Settings({
                                   }
                                 />
                               ))}
-                            </FieldGroup>
+                            </FormGrid>
                           </div>
                         )),
                   )}
@@ -283,41 +293,39 @@ export function Settings({
                 set={(city) => change({ city })}
               />
               {x("taxAdjust", "Skattejustering (%-enheter)", -20, 50)}
-              <p className="wide">
+              <FormNote className="col-span-full">
                 SGI är sjukpenninggrundande årsinkomst. Ange den separat från
                 lönen. Kommun och region tar ut {taxRate(a, draft.start)} %
                 enligt SCB. Nettot beräknas med en justerbar schablon.
-              </p>
-              <details className="wide">
-                <summary>Skatt och kvalificering</summary>
-                <p>
+              </FormNote>
+              <FormSection title="Skatt och kvalificering">
+                <FormNote>
                   Ange hur många procentenheter som ska dras från den justerade
                   kommunalskatten. Välj noll för att använda hela skattesatsen.
                   Schablonen ersätter inte Skatteverkets skattetabell.
-                </p>
-                <FieldGroup className="formgrid">
+                </FormNote>
+                <FormGrid>
                   {x("wageRelief", "Reduktion på lön", 0, 50)}
                   {x("fpRelief", "Reduktion på ersättning", 0, 50)}
-                </FieldGroup>
-                <p>
+                </FormGrid>
+                <FormNote>
                   För att få inkomstbaserat belopp under barnets första 180
                   uttagsdagar behöver du normalt ha haft rätt till sjukpenning
                   över lägstanivån i 240 dagar i följd före beräknad födsel.
                   Kontrollera med Försäkringskassan om du är osäker.
-                </p>
-              </details>
+                </FormNote>
+              </FormSection>
               <Tick
                 label="Uppfyller 240-dagarsvillkoret"
                 v={a.qualifies}
                 set={(qualifies) => change({ qualifies })}
               />
-              <details className="wide">
-                <summary>Arbetsschema och skiftgång</summary>
-                <p>
+              <FormSection title="Arbetsschema och skiftgång">
+                <FormNote>
                   Ange timmar per dag i en återkommande cykel från startdatum. 0
                   betyder ledig. Tjänstgöringsgraden styr lönen.
-                </p>
-                <FieldGroup className="formgrid">
+                </FormNote>
+                <FormGrid>
                   <Text
                     label="Cykelns första dag"
                     type="date"
@@ -363,9 +371,9 @@ export function Settings({
                     set={(red) => change({ red })}
                   />
                   {x("yearDays", "Årsarbetstid (dagar)", 1, 366)}
-                </FieldGroup>
-              </details>
-              <h3 className="wide">Avtal och semester</h3>
+                </FormGrid>
+              </FormSection>
+              <h3 className="col-span-full">Avtal och semester</h3>
               <Text
                 label="Kollektivavtal"
                 v={a.agreement}
@@ -409,26 +417,26 @@ export function Settings({
                   {a.model === "percent" && x("top", "Över taket (%)")}
                 </>
               )}
-              <p className="wide">
+              <FormNote className="col-span-full">
                 Avtalets namn används som anteckning. Ange de faktiska villkoren
                 ovan. Föräldralön beräknas per uttagen sjukpenningdag.
-              </p>
+              </FormNote>
             </>
           )}
-        </FieldGroup>
+        </FormGrid>
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <div className="actions">
+        <FormActions>
           <Button type="button" variant="outline" onClick={close}>
             Avbryt
           </Button>
           <Button disabled={!!error} type="submit">
             Spara uppgifter
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Modal>
   );
@@ -539,7 +547,7 @@ export function Editor({
           if (valid) save(next);
         }}
       >
-        <FieldGroup className="formgrid">
+        <FormGrid>
           <Select
             label="Person"
             options={Object.fromEntries(p.parents.map((a, i) => [i, a.name]))}
@@ -653,7 +661,7 @@ export function Editor({
             v={v.locked}
             set={(locked) => edit({ locked })}
           />
-        </FieldGroup>
+        </FormGrid>
         {v.kind === "double" && (
           <p>
             De två valda personernas perioder ersätts. Vid borttagning behöver
@@ -661,7 +669,7 @@ export function Editor({
           </p>
         )}
         {r ? (
-          <div className="preview">
+          <div className="my-4.5 rounded-lg bg-secondary p-3.5 text-secondary-foreground">
             Uppskattat netto {kr(r.avg)}/mån · {r.left} dagar kvar
           </div>
         ) : (
@@ -674,7 +682,7 @@ export function Editor({
             </AlertDescription>
           </Alert>
         )}
-        <div className="actions">
+        <FormActions>
           {original && (
             <Button
               type="button"
@@ -691,7 +699,7 @@ export function Editor({
           <Button type="submit" disabled={!valid}>
             {v.locked && <LockKeyhole />}Spara period
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Modal>
   );

@@ -24,6 +24,8 @@ import {
 import { Button } from "./components/ui/button";
 import { Alert, AlertDescription } from "./components/ui/alert";
 import { FieldGroup } from "./components/ui/field";
+import { cn } from "cn";
+import { Panel } from "./components/panel";
 import { Modal, Text, Tick, SourceLink, kr } from "./shared";
 import {
   initial,
@@ -173,10 +175,10 @@ export function App() {
   }
   return (
     <>
-      <header className="top">
-        <div className="wrap">
+      <header className="border-b bg-card print:hidden">
+        <div className="mx-auto flex h-19.5 w-11/12 max-w-304 items-center justify-between gap-5 max-xl:gap-1.5 max-lg:h-auto max-lg:flex-wrap max-lg:py-2.25">
           <button
-            className="brand"
+            className="flex items-center gap-2 font-display text-3xl font-extrabold tracking-tighter max-lg:text-2xl max-sm:gap-1"
             onClick={() => go(0)}
             aria-label="Famna, startsida"
           >
@@ -186,6 +188,7 @@ export function App() {
               viewBox="0 0 42 42"
               fill="none"
               aria-hidden="true"
+              className="text-primary max-sm:w-7.5"
             >
               <path
                 d="M21 36C18 33 4 25 4 15C4 6 16 3 21 13C26 3 38 6 38 15C38 25 24 33 21 36Z"
@@ -198,7 +201,7 @@ export function App() {
             </svg>
             Famna
           </button>
-          <nav>
+          <nav className="mr-auto flex items-center gap-1.5 max-xl:gap-0 xl:ml-16 max-lg:order-3 max-lg:basis-full max-lg:justify-between">
             {nav.map((s, i) => {
               const Icon = icons[i];
               return (
@@ -206,16 +209,29 @@ export function App() {
                   key={i}
                   aria-current={page === i ? "page" : undefined}
                   onClick={() => go(i)}
+                  className={cn(
+                    "flex items-center gap-2.25 rounded-lg px-4 py-3 font-medium whitespace-nowrap text-label max-xl:px-2.25 max-xl:py-2.75 max-lg:flex-1 max-lg:justify-center max-md:flex-col max-md:gap-1 max-md:px-0.75 max-md:py-1.75 max-md:text-xs max-xs:text-2xs",
+                    page === i
+                      ? "bg-secondary font-semibold text-secondary-foreground"
+                      : "hover:bg-muted",
+                  )}
                 >
-                  <Icon />
+                  <Icon className="size-4.5" />
                   {s}
                 </button>
               );
             })}
           </nav>
-          <div className="config">
-            <Button variant="ghost" onClick={() => settings()}>
-              <SlidersHorizontal data-icon="inline-start" />
+          <div className="flex items-center gap-1.25 max-sm:gap-0">
+            <Button
+              variant="ghost"
+              onClick={() => settings()}
+              className="gap-2.25 font-medium whitespace-nowrap text-label hover:text-label max-sm:text-xs max-xl:px-2"
+            >
+              <SlidersHorizontal
+                data-icon="inline-start"
+                className="size-4.5"
+              />
               Grunduppgifter
             </Button>
             <ThemeMenu />
@@ -224,33 +240,55 @@ export function App() {
               aria-label="Hjälp och källor"
               variant="ghost"
               onClick={() => M("help")}
+              className="gap-2.25 font-medium whitespace-nowrap text-label hover:text-label max-sm:text-xs"
             >
-              <CircleHelp />
+              <CircleHelp className="size-5" />
             </Button>
           </div>
         </div>
       </header>
-      <main className="wrap">
-        <div className="pagetitle">
-          <div className="title">
+      <main className="mx-auto flex w-11/12 max-w-304 flex-col gap-5.5 pt-9 pb-6 max-md:gap-4 max-md:pt-6 print:w-full">
+        <div className="mb-1.25 flex items-center justify-between gap-3 max-lg:flex-wrap max-md:m-0 max-md:gap-4">
+          <div className="flex min-w-0 items-center gap-4.5 max-lg:gap-3 max-md:w-full max-md:justify-between">
             <h1>{page === 0 ? "Vår ledighetsplan" : nav[page]}</h1>
-            <Button variant="outline" onClick={() => M("plans")}>
+            <Button
+              variant="outline"
+              onClick={() => M("plans")}
+              className="h-9 max-w-57.5 px-3 text-caption font-medium wrap-anywhere whitespace-normal text-label hover:text-label max-sm:h-auto max-sm:min-h-8 max-sm:max-w-2/5 max-sm:gap-1 max-sm:px-1.75 max-sm:text-xs"
+            >
               <Layers data-icon="inline-start" />
               {p.name}
               <ChevronDown data-icon="inline-end" />
             </Button>
           </div>
-          <div className="primaryactions">
-            <Button variant="outline" onClick={() => M("new")}>
-              <Plus />
+          <div className="flex items-center gap-3 max-md:w-full max-md:justify-between max-sm:gap-1.5 print:hidden">
+            <Button
+              variant="outline"
+              onClick={() => M("new")}
+              className="h-11 rounded-lg px-4 font-semibold max-lg:h-9.5 max-lg:px-3 max-lg:text-caption max-md:min-w-0 max-md:flex-1 max-sm:gap-1 max-sm:px-1.5 max-xs:text-xs"
+            >
+              <Plus className="size-4.5 max-sm:size-4" />
               Ny plan
             </Button>
-            <Button variant="outline" onClick={() => M("export")}>
-              <Download data-icon="inline-start" />
+            <Button
+              variant="outline"
+              onClick={() => M("export")}
+              className="h-11 rounded-lg px-4 font-semibold max-lg:h-9.5 max-lg:px-3 max-lg:text-caption max-md:min-w-0 max-md:flex-1 max-sm:gap-1 max-sm:px-1.5 max-xs:text-xs"
+            >
+              <Download
+                data-icon="inline-start"
+                className="size-4.5 max-sm:size-4"
+              />
               Exportera
             </Button>
-            <Button onClick={() => go(page === 2 ? 0 : 2)}>
-              <Sparkles data-icon="inline-start" />
+            <Button
+              onClick={() => go(page === 2 ? 0 : 2)}
+              className="h-11 rounded-lg px-4 font-semibold max-lg:h-9.5 max-lg:px-3 max-lg:text-caption max-md:min-w-0 max-md:flex-1 max-sm:gap-1 max-sm:px-1.5 max-xs:text-xs shadow-sm"
+            >
+              <Sparkles
+                data-icon="inline-start"
+                className="size-4.5 max-sm:size-4"
+              />
               {page === 2 ? "Till planering" : "Optimera plan"}
             </Button>
           </div>
@@ -287,7 +325,7 @@ export function App() {
                 M("edit");
               }}
             />
-            <div className="duo">
+            <div className="grid grid-cols-5 gap-5.5 max-xl:gap-4 max-lg:grid-cols-1">
               <Chart p={p} r={r} go={() => go(1)} />
               <Split p={p} r={r} open={() => M("balance")} />
             </div>
@@ -308,9 +346,9 @@ export function App() {
           />
         )}
         {page === 3 && (
-          <section className="panel tasks">
-            <h2>Att göra inför ledigheten</h2>
-            <p>
+          <Panel>
+            <h2 className="mb-4">Att göra inför ledigheten</h2>
+            <p className="mb-5">
               Datum baseras på era uppgifter. Kontrollera avtalsvillkor,
               kommunens regler och ansökningstider när planen ändras.
             </p>
@@ -318,10 +356,14 @@ export function App() {
               const id = title + d,
                 done = p.done.includes(id);
               return (
-                <div className="task" key={id}>
+                <div
+                  className="group/task flex items-start justify-between gap-3 border-t py-4 max-md:flex-col-reverse max-md:gap-1.5"
+                  key={id}
+                >
                   <div>
                     <Tick
                       label={title}
+                      done={done}
                       v={done}
                       set={(v) =>
                         update({
@@ -332,20 +374,20 @@ export function App() {
                         })
                       }
                     />
-                    <p>
+                    <p className="mt-1 ml-6 text-caption">
                       {detail} <SourceLink name={source} />
                     </p>
                   </div>
-                  <b>{format(d)}</b>
+                  <b className="font-semibold whitespace-nowrap">{format(d)}</b>
                 </div>
               );
             })}
-          </section>
+          </Panel>
         )}
-        <footer>
-          <div className="footnote">
-            <span>
-              <ShieldCheck />
+        <footer className="flex items-center justify-between gap-3 py-0.5 text-caption leading-relaxed text-muted-foreground max-md:flex-col max-md:items-start print:hidden">
+          <div className="flex flex-wrap gap-x-5">
+            <span className="flex items-center gap-1.75">
+              <ShieldCheck className="size-4" />
               {stored ? "Sparad lokalt" : "Ej sparad"}
             </span>
             <span>Alla belopp är uppskattningar</span>
@@ -391,7 +433,7 @@ export function App() {
           desc="Öppna varje varning för åtgärd och källa."
           close={close}
         >
-          <Review p={p} r={r} />
+          <Review p={p} r={r} stacked />
         </Modal>
       )}
       {modal === "export" && (
@@ -426,7 +468,7 @@ export function App() {
           desc="Välj Ny plan för att lägga till familjen. Med Duplicera behåller du uppgifter och perioder från en befintlig plan."
           close={close}
         >
-          <ol>
+          <ol className="list-decimal pl-4.5 leading-relaxed">
             <li>
               Fyll i Grunduppgifter. Kontrollera lönen, SGI och avtalet för var
               och en.
@@ -456,9 +498,11 @@ export function App() {
             Jämför hos Försäkringskassan
           </SourceLink>
           <details>
-            <summary>Regelversioner och källor</summary>
+            <summary className="font-semibold">
+              Regelversioner och källor
+            </summary>
             {versions.map((v) => (
-              <p key={v.from}>
+              <p key={v.from} className="my-2 text-caption">
                 {v.from} · Prisbasbelopp {kr(v.base)}, {v.doubles} dubbeldagar,
                 ansökan för 10-dagar inom {v.apply} dagar.{" "}
                 {v.bridge ? "Anslutningskrav på båda nivåerna." : ""}
@@ -517,7 +561,7 @@ function Scenarios({
       <FieldGroup>
         <Text label="Scenarionamn" v={name} set={N} />
       </FieldGroup>
-      <div className="actions">
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
         <Button
           disabled={!name.trim()}
           variant="outline"

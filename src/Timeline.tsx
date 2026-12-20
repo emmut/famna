@@ -15,6 +15,8 @@ import {
 import { Button } from "./components/ui/button";
 import { Avatar, AvatarFallback } from "./components/ui/avatar";
 import { Segments } from "./shared";
+import { Panel } from "./components/panel";
+import { cn } from "cn";
 import {
   month,
   months,
@@ -41,11 +43,45 @@ const icons = {
   free: Sun,
   intro: School,
 };
+// Full class names so Tailwind can find them.
+const colors: Record<Kind, { fill: string; swatch: string }> = {
+  leave: {
+    fill: "bg-leave text-leave-ink",
+    swatch: "bg-leave-swatch",
+  },
+  work: {
+    fill: "bg-work text-work-ink",
+    swatch: "bg-work-swatch",
+  },
+  vacation: {
+    fill: "bg-vacation text-vacation-ink",
+    swatch: "bg-vacation-swatch",
+  },
+  birth: {
+    fill: "bg-birth text-birth-ink",
+    swatch: "bg-birth-swatch",
+  },
+  intro: {
+    fill: "bg-intro text-intro-ink",
+    swatch: "bg-intro-swatch",
+  },
+  free: {
+    fill: "bg-free text-free-ink",
+    swatch: "bg-free-swatch",
+  },
+  double: {
+    fill: "bg-double text-double-ink",
+    swatch: "bg-double-swatch",
+  },
+};
 export function Face({ i }: { i: number }) {
   return (
-    <Avatar aria-label={"Förälder " + (i + 1)} className={"face face" + i}>
-      <AvatarFallback>
-        <svg viewBox="0 0 48 48" aria-hidden="true">
+    <Avatar
+      aria-label={"Förälder " + (i + 1)}
+      className="size-10 flex-none overflow-hidden max-md:size-7.5"
+    >
+      <AvatarFallback className={i ? "bg-emerald-100" : "bg-blue-100"}>
+        <svg viewBox="0 0 48 48" aria-hidden="true" className="w-full">
           {i === 0 ? (
             <>
               <path
@@ -105,7 +141,7 @@ export function Timeline({
     [cursor, C] = useState(p.start);
   const [small, S] = useState(false);
   useEffect(() => {
-    const q = window.matchMedia("(max-width:760px)");
+    const q = window.matchMedia("(width < 48rem)");
     const sync = () => S(q.matches);
     sync();
     q.addEventListener("change", sync);
@@ -149,13 +185,14 @@ export function Timeline({
     (k) => k === "work" || p.blocks.some((b) => b.kind === k),
   ) as Kind[];
   return (
-    <section className="panel timeline">
-      <div className="toolbar">
+    <Panel className="overflow-hidden p-0 max-xl:p-0 max-sm:p-0">
+      <div className="flex items-center gap-6 px-6 pt-5 pb-5 max-lg:gap-2.5 max-lg:p-4.5 max-md:flex-wrap max-md:justify-between max-sm:p-3.5">
         <h2>Tidslinje</h2>
-        <div className="arrows">
+        <div className="flex items-center gap-1.75">
           <Button
             variant="ghost"
             size="icon-sm"
+            className="rounded-md border-border text-label hover:text-label"
             aria-label="Föregående period"
             disabled={start <= p.start}
             onClick={() =>
@@ -164,10 +201,11 @@ export function Timeline({
           >
             <ChevronLeft />
           </Button>
-          <strong>{title}</strong>
+          <strong className="px-1 font-semibold max-md:text-xs">{title}</strong>
           <Button
             variant="ghost"
             size="icon-sm"
+            className="rounded-md border-border text-label hover:text-label"
             aria-label="Nästa period"
             disabled={end >= p.until}
             onClick={() => C(offset(count))}
@@ -175,7 +213,7 @@ export function Timeline({
             <ChevronRight />
           </Button>
         </div>
-        <div className="tools">
+        <div className="ml-auto flex items-center gap-4 max-lg:gap-2.5 max-md:w-full max-md:justify-between max-sm:gap-1.25 max-xs:flex-wrap print:hidden">
           <Segments
             value={zoom}
             set={Z}
@@ -184,6 +222,7 @@ export function Timeline({
           />
           <Button
             variant="outline"
+            className="h-9 px-3.25 text-caption font-medium max-sm:gap-1 max-sm:px-2 max-sm:text-xs"
             onClick={() =>
               edit(
                 block(
@@ -200,13 +239,14 @@ export function Timeline({
           </Button>
         </div>
       </div>
-      <div className="scroller">
-        <div className="gridbody">
-          <div className="track header">
-            <div />
-            <div className="columns">
+      <div className="max-w-full overflow-x-auto">
+        <div className="min-w-212 border-t max-md:min-w-0 print:min-w-0">
+          <div className="flex h-11 border-b bg-page">
+            <div className="w-39 shrink-0 max-lg:sticky max-lg:left-0 max-lg:z-1 max-lg:w-30 max-lg:bg-card max-md:w-23.5" />
+            <div className="flex min-w-0 flex-1">
               {cols.map((c, j) => (
                 <button
+                  className="flex-1 border-l text-caption font-medium text-muted-foreground enabled:hover:bg-secondary enabled:hover:text-primary disabled:opacity-50 max-md:min-w-0 max-md:text-2xs"
                   key={c}
                   disabled={c > p.until || offset(j + 1) <= p.start}
                   onClick={() => {
@@ -225,10 +265,10 @@ export function Timeline({
             </div>
           </div>
           {p.parents.map((a, i) => (
-            <div className="track" key={i}>
+            <div className="flex h-21 border-b max-md:h-18" key={i}>
               <button
                 type="button"
-                className="identity"
+                className="group/identity flex w-39 shrink-0 items-center gap-2.75 overflow-hidden pl-6 max-lg:sticky max-lg:left-0 max-lg:z-1 max-lg:w-30 max-lg:gap-1.75 max-lg:bg-card max-lg:pl-3 max-md:w-23.5 max-md:gap-1.5 max-md:pl-2.25"
                 aria-label={"Ändra uppgifter för " + a.name}
                 title={"Ändra uppgifter för " + a.name}
                 onClick={() => openPerson(i)}
@@ -236,8 +276,11 @@ export function Timeline({
                 {p.example && i < 2 ? (
                   <Face i={i} />
                 ) : (
-                  <Avatar className="face personal" aria-hidden="true">
-                    <AvatarFallback>
+                  <Avatar
+                    className="size-10 flex-none overflow-hidden max-md:size-7.5"
+                    aria-hidden="true"
+                  >
+                    <AvatarFallback className="bg-primary/15 font-bold text-primary">
                       {a.name
                         .trim()
                         .split(/\s+/)
@@ -248,12 +291,15 @@ export function Timeline({
                     </AvatarFallback>
                   </Avatar>
                 )}
-                <strong>{a.name}</strong>
+                <strong className="truncate text-md font-semibold group-hover/identity:text-primary group-hover/identity:underline group-focus-visible/identity:text-primary group-focus-visible/identity:underline max-md:text-caption">
+                  {a.name}
+                </strong>
               </button>
-              <div className="lane">
-                <div className="columns">
+              <div className="relative min-w-0 flex-1">
+                <div className="flex h-full">
                   {cols.map((c, j) => (
                     <button
+                      className="flex-1 border-l text-caption font-medium text-muted-foreground enabled:hover:bg-secondary enabled:hover:text-primary disabled:opacity-50 max-md:min-w-0 max-md:text-2xs"
                       aria-label={a.name + " från " + format(c)}
                       key={c}
                       disabled={c > p.until || offset(j + 1) <= p.start}
@@ -294,8 +340,7 @@ export function Timeline({
                     return (
                       <button
                         key={b.from}
-                        data-kind={b.kind}
-                        className="blockbar"
+                        className="absolute top-4 h-13 px-0.5 transition duration-150 hover:-translate-y-0.5 hover:brightness-98 hover:saturate-125 max-md:top-3.5 max-md:h-11"
                         style={{ left: pos(b.from) + "%", width: width + "%" }}
                         title={title}
                         aria-label={title}
@@ -316,11 +361,22 @@ export function Timeline({
                           selectPeriod(b, original, j);
                         }}
                       >
-                        <span>
-                          {b.locked ? <LockKeyhole /> : <Icon />}
+                        <span
+                          className={cn(
+                            "flex h-full items-center justify-center gap-2 overflow-hidden rounded-md font-semibold tracking-tight whitespace-nowrap max-md:gap-1.25 max-md:text-xs",
+                            colors[b.kind].fill,
+                          )}
+                        >
+                          {b.locked ? (
+                            <LockKeyhole className="size-4.5 min-w-4" />
+                          ) : (
+                            <Icon className="size-4.5 min-w-4" />
+                          )}
                           {width > (small ? 45 : 13) && label}
                           {width > (small ? 95 : 23) && b.part === 1 && (
-                            <small>100 %</small>
+                            <small className="border-l border-current pl-2.25 text-xs leading-none font-medium opacity-90 max-md:hidden">
+                              100 %
+                            </small>
                           )}
                         </span>
                       </button>
@@ -331,10 +387,12 @@ export function Timeline({
           ))}
         </div>
       </div>
-      <div className="legend">
+      <div className="flex flex-wrap items-center gap-6 px-6.5 py-5 text-caption text-label max-md:gap-x-4 max-md:gap-y-2.5 max-md:px-4.5 max-md:py-3.5 max-md:text-xs">
         {active.map((k) => (
-          <span key={k}>
-            <i data-kind={k} />
+          <span key={k} className="flex items-center gap-2">
+            <i
+              className={cn("inline-block size-3 rounded-sm", colors[k].swatch)}
+            />
             {k === "leave"
               ? "Föräldraledighet"
               : k === "birth"
@@ -343,6 +401,6 @@ export function Timeline({
           </span>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }
