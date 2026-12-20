@@ -28,12 +28,12 @@ Webbläsartesterna förutsätter en körande utvecklingsserver och Chromium på 
 
 ## Cloudflare Workers
 
-Famna använder den officiella Cloudflare-adaptern `@cloudflare/vite-plugin` tillsammans med TanStack Start. Adaptern bygger både klienten och en Worker från samma Vite-konfiguration. Worker-inställningarna ligger i `cloudflare.config.ts`, och bygget skriver Build Output till `.cloudflare/output`. Publicering sker med Cloudflare CLI (`cf`), som är installerat som utvecklingsberoende.
+Famna är en ren statisk SPA och använder [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) utan serverskript. TanStack Start körs i SPA-läge med `spa.enabled` i `vite.config.ts`. Shellen skrivs direkt till `dist/client/index.html` via `spa.prerender.outputPath: "/index"`, så inget efterbyggnadssteg behövs. `wrangler.jsonc` publicerar `dist/client` och skickar okända sökvägar till `index.html` med `not_found_handling: "single-page-application"`, vilket låter TanStack Router hantera adressen. `public/_headers` ger hasherande tillgångar lång cache.
 
 ### Koppla GitHub till Workers Builds
 
 1. Öppna **Workers & Pages** i [Cloudflare](https://dash.cloudflare.com/). Välj att skapa en Worker från ett GitHub-repo och ge Cloudflare tillgång till `emmut/famna`.
-2. Använd inställningarna nedan. Namnet ska matcha `cloudflare.config.ts`. Låt Cloudflare installera beroendena från låsfilen.
+2. Använd inställningarna nedan. Namnet ska matcha `wrangler.jsonc`. Låt Cloudflare installera beroendena från låsfilen.
 3. Starta den första publiceringen. Kontrollera att appen laddas på adressen under `workers.dev` och att en omladdning behåller ett sparat scenario. Låt automatiska produktionsbyggen vara aktiva för `main`.
 
 | Inställning | Värde |
@@ -42,8 +42,7 @@ Famna använder den officiella Cloudflare-adaptern `@cloudflare/vite-plugin` til
 | Produktionsgren | `main` |
 | Rotkatalog | Repots rot |
 | Build command | `pnpm run build` |
-| Deploy command | `pnpm exec cf deploy --prebuilt` |
-| Preview command | `pnpm exec cf previews deploy` |
+| Deploy command | `pnpm exec wrangler deploy` |
 | Byggvariabel `NODE_VERSION` | `24.22.3` |
 | Byggvariabel `PNPM_VERSION` | `11.25.0` |
 
@@ -51,20 +50,20 @@ Famna använder den officiella Cloudflare-adaptern `@cloudflare/vite-plugin` til
 
 ### Testa lokalt
 
-`pnpm dev` startar utvecklingsservern med Workers-runtime på http://localhost:3000. Kör `pnpm run build` och `pnpm preview` för att prova produktionsbygget lokalt på http://localhost:4173. Kör `pnpm exec cf deploy --prebuilt --dry-run` efter bygget för att kontrollera publiceringspaketet utan att ladda upp det.
+`pnpm dev` startar utvecklingsservern på http://localhost:3000. Kör `pnpm preview` för att bygga appen och starta Wrangler lokalt på http://localhost:8787 med samma statiska routning som i produktion. Avsluta med Ctrl+C. Kör `pnpm run deploy --dry-run` för att kontrollera publiceringspaketet utan att ladda upp det.
 
-Kör `pnpm run cf:types` efter ändringar i `cloudflare.config.ts`. Kommandot genererar typer i `.cloudflare/types`.
+Kör `pnpm run cf:types` när du ändrar `wrangler.jsonc` eller uppgraderar Wrangler. Kommandot genererar `worker-configuration.d.ts` lokalt. Typerna hålls utanför webbklientens TypeScript-konfiguration tills en Worker med egen serverkod behövs.
 
 ### Publicera manuellt
 
 För manuell publicering från din dator, logga in på rätt Cloudflare-konto och kör följande i repots rot.
 
 ```sh
-pnpm exec cf auth login
+pnpm exec wrangler login
 pnpm run deploy
 ```
 
-Använd `pnpm run deploy` eftersom `pnpm deploy` är ett separat inbyggt kommando i pnpm. Skriptet bygger appen och publicerar sedan Build Output med `cf deploy --prebuilt`. Workers Builds kör byggsteget separat och anropar därför `cf` direkt med `--prebuilt`.
+Använd `pnpm run deploy` eftersom `pnpm deploy` är ett separat inbyggt kommando i pnpm. Skriptet bygger appen och publicerar sedan `dist/client` med Wrangler. Workers Builds kör byggsteget separat och anropar därför Wrangler direkt.
 
 ## Modell och kontroll
 
